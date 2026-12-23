@@ -2,8 +2,17 @@ package net.amathboi.mi84mod.client.calculator.controller
 
 import java.math.BigDecimal
 import net.amathboi.mi84mod.client.calculator.CalculatorDisplayMemory
+import net.amathboi.mi84mod.client.calculator.CalculatorNumberFormat
+import net.amathboi.mi84mod.client.calculator.CalculatorSymbol
+import net.amathboi.mi84mod.client.calculator.EntryCapacity
 import net.amathboi.mi84mod.client.calculator.ExpressionEditingTokens
+import net.amathboi.mi84mod.client.calculator.LineEditor
+import net.amathboi.mi84mod.client.calculator.ExpressionField
+import net.amathboi.mi84mod.client.calculator.GraphCurves
+import net.amathboi.mi84mod.client.calculator.GraphTypeMemory
 import net.amathboi.mi84mod.client.calculator.ModeSettingsMemory
+import net.amathboi.mi84mod.client.calculator.NumberNotation
+import net.amathboi.mi84mod.client.calculator.ScreenSettingsMemory
 import net.amathboi.mi84mod.client.calculator.TableEntryMode
 import net.amathboi.mi84mod.client.calculator.TableSettingsMemory
 import net.amathboi.mi84mod.client.calculator.YEqualsMemory
@@ -12,15 +21,19 @@ import net.amathboi.mi84mod.client.calculator.ui.TableViewState
 
 /** Input and graph-backed cell values for the approved TABLE view. */
 object TableViewController {
-    const val VISIBLE_COLUMNS = 3
-    const val VISIBLE_ROWS = 6
-    private const val MAX_ENTRY_LENGTH = 31
     private const val MAX_AUTO_ROW_INDEX = 9_999
+
+    private val layout get() = ScreenSettingsMemory.mode.table
+
+    /** Shows a table again, whose place on the LCD may be another by now. */
+    fun show(state: TableViewState) = normalizeSelection(state)
 
     fun open(state: TableViewState) {
         // Asked dependent cells describe a specific visit and may depend on settings, variables,
         // Ans, or Y= expressions changed in another view.
         state.requestedDependentCells.clear()
+        // Its column may belong to another function by now.
+        if (state.headerSelected) leaveHeader(state)
         normalizeSelection(state)
     }
 
@@ -51,7 +64,10 @@ object TableViewController {
                 if (editingHeader(state)) state.headerEntryLocked = true
                 setEntry(state, "")
             }
-            is CalculatorCommand.Digit -> appendAskedX(state, command.value.toString())
+            is CalculatorCommand.Digit -> appendAskedX(
+                state,
+                ExpressionEditingTokens.digitEntryText(state.entry, state.entry.length, command.value)
+            )
             is CalculatorCommand.Operator -> appendAskedX(state, command.value.toString())
             is CalculatorCommand.Function -> appendAskedX(state, "${command.name}(")
             is CalculatorCommand.InsertVariable ->
@@ -61,35 +77,26 @@ object TableViewController {
             CalculatorCommand.CloseParenthesis -> appendAskedX(state, ")")
             CalculatorCommand.Comma -> appendAskedX(state, ",")
             CalculatorCommand.Variable -> appendAskedX(state, "X")
-            CalculatorCommand.Square -> appendAskedX(state, "^2")
-            CalculatorCommand.Reciprocal -> appendAskedX(state, "^-1")
-            CalculatorCommand.InsertAns -> appendAskedX(state, "Ans")
-            CalculatorCommand.InsertPi -> appendAskedX(state, "π")
-            CalculatorCommand.InsertEuler -> appendAskedX(state, "e")
-            CalculatorCommand.InsertInverseSine -> appendAskedX(state, "sin⁻¹(")
-            CalculatorCommand.InsertInverseCosine -> appendAskedX(state, "cos⁻¹(")
-            CalculatorCommand.InsertInverseTangent -> appendAskedX(state, "tan⁻¹(")
-            CalculatorCommand.InsertTenPower -> appendAskedX(state, "10^(")
-            CalculatorCommand.InsertEulerPower -> appendAskedX(state, "e^(")
-            CalculatorCommand.InsertSquareRoot -> appendAskedX(state, "sqrt(")
-            CalculatorCommand.InsertScientificExponent -> appendAskedX(state, "EE")
-            CalculatorCommand.Negative -> if (editingAskedX(state)) {
-                state.entry = if (state.entry.startsWith('-')) state.entry.drop(1) else "-${state.entry}"
-                state.entryCursor = state.entry.length
+            CalculatorCommand.Square -> appendAskedX(state, CalculatorSymbol.SQUARED.storage)
+            CalculatorCommand.Reciprocal -> appendAskedX(state, CalculatorSymbol.RECIPROCAL.storage)
+            CalculatorCommand.Negative -> appendAskedX(state, LineEditor.PLAIN.signAfter(state.entry))
+            CalculatorCommand.Delete -> if (editingAskedX(state)) {
+                if (state.entry.isEmpty()) removeAskedRow(state) else setEntry(state, state.entry.dropLast(1))
             }
-            CalculatorCommand.Delete -> if (editingAskedX(state) && state.entry.isNotEmpty()) {
-                setEntry(state, state.entry.dropLast(1))
+            CalculatorCommand.Backspace -> if (editingAskedX(state) && state.entry.isNotEmpty()) {
+                val edit = ExpressionEditingTokens.backwardDelete(state.entry, state.entry.length, calculus = false)
+                setEntry(state, edit.text)
             }
-            else -> Unit
+            else -> realEntryText(command)?.let { appendAskedX(state, it) }
         }
     }
 
-    /** Packed columns: null is X, non-null values are the non-empty Y= indices. */
-    fun columns(): List<Int?> = listOf(null) + enabledFunctionIndices()
+    /** Packed columns: null is X or T, non-null values are the rows of the curves in use. */
+    fun columns(): List<Int?> = listOf(null) + YEqualsMemory.used().flatMap(YEqualsMemory::rowsOf)
 
     /** X is fixed in slot zero; the remaining visible slots scroll through packed Y columns. */
     fun columnIndexAtVisiblePosition(state: TableViewState, visiblePosition: Int): Int? {
-        if (visiblePosition !in 0 until VISIBLE_COLUMNS) return null
+        if (visiblePosition !in 0 until layout.columns) return null
         val columnIndex = if (visiblePosition == 0) {
             0
         } else {
@@ -97,11 +104,6 @@ object TableViewController {
         }
         return columnIndex.takeIf { it in columns().indices }
     }
-
-    fun enabledFunctionIndices(): List<Int> =
-        YEqualsMemory.subscripts.indices.filter { YEqualsMemory.equation(it).isNotEmpty() }
-
-    fun hasEnabledFunctions(): Boolean = enabledFunctionIndices().isNotEmpty()
 
     fun selectedFunctionIndex(state: TableViewState): Int? =
         columns().getOrNull(state.selectedColumnIndex)
@@ -111,11 +113,9 @@ object TableViewController {
     fun editingAskedX(state: TableViewState): Boolean =
         !editingHeader(state) &&
             state.selectedColumnIndex == 0 &&
-            TableSettingsMemory.independentMode() == TableEntryMode.ASK &&
-            hasEnabledFunctions()
+            TableSettingsMemory.independentMode() == TableEntryMode.ASK
 
     fun xValueAt(state: TableViewState, row: Int): BigDecimal? {
-        if (!hasEnabledFunctions()) return null
         return if (TableSettingsMemory.independentMode() == TableEntryMode.ASK) {
             if (row < 0) return null
             state.askedXValues.getOrNull(row)
@@ -128,38 +128,63 @@ object TableViewController {
         }
     }
 
-    fun xCellText(state: TableViewState, row: Int): String {
+    /** Cell text with as many digits as [fits]; the whole value is on the bottom line. */
+    fun xCellText(state: TableViewState, row: Int, fits: (String) -> Boolean = { true }): String {
         val value = xValueAt(state, row)
-        if (value != null) return ModeSettingsMemory.formatNumber(value)
+        if (value != null) return cellText(value, fits)
         return if (TableSettingsMemory.independentMode() == TableEntryMode.ASK &&
             row == state.askedXValues.size
         ) "_" else ""
     }
 
-    fun yValueAt(state: TableViewState, functionIndex: Int, row: Int): Double? {
-        val x = xValueAt(state, row)?.toDouble() ?: return null
-        if (!x.isFinite()) return null
-        return CalculatorDisplayMemory.evaluateForGraph(YEqualsMemory.equation(functionIndex), x)
+    fun yCellText(
+        state: TableViewState,
+        functionIndex: Int,
+        row: Int,
+        fits: (String) -> Boolean = { true }
+    ): String = yText(state, functionIndex, row) { cellText(it, fits) }
+
+    /** In the notation of MODE or, in a column too narrow for it, in another one. No part of an exponent goes missing unseen. */
+    fun cellText(value: BigDecimal, fits: (String) -> Boolean): String {
+        val notations = listOf(ModeSettingsMemory.numberNotation(), NumberNotation.NORMAL, NumberNotation.SCIENTIFIC)
+        val texts = notations.map { notation ->
+            CalculatorNumberFormat.fitting(fits) { digits ->
+                CalculatorNumberFormat.format(value, notation, ModeSettingsMemory.fixedDecimals(), digits)
+            }
+        }
+        return texts.firstOrNull(fits) ?: "${texts.last().substringBefore('E')}E..."
     }
 
-    fun yCellText(state: TableViewState, functionIndex: Int, row: Int): String {
-        if (xValueAt(state, row) == null) return ""
+    /** The bottom line shows the value itself, so the display modes do not apply. */
+    private fun fullText(value: BigDecimal): String =
+        CalculatorNumberFormat.format(value, digits = CalculatorNumberFormat.FULL_DIGITS)
+
+    private fun yText(state: TableViewState, functionIndex: Int, row: Int, text: (BigDecimal) -> String): String {
+        val x = xValueAt(state, row)?.toDouble() ?: return ""
         if (TableSettingsMemory.dependentMode() == TableEntryMode.ASK &&
             functionIndex to row !in state.requestedDependentCells
         ) return ""
-        return yValueAt(state, functionIndex, row)?.let(ModeSettingsMemory::formatNumber) ?: "ERR"
+        if (!x.isFinite()) return "ERR"
+        // One read, so that a value finished meanwhile is not taken for an undefined one.
+        val reading = GraphCurves.read(functionIndex, x)
+        val value = reading.value?.takeIf(Double::isFinite)
+        return when {
+            value != null -> text(BigDecimal.valueOf(value))
+            reading.pending -> ""
+            else -> "ERR"
+        }
     }
 
     fun bottomPrefix(state: TableViewState): String =
-        selectedFunctionIndex(state)?.let { "Y${YEqualsMemory.subscripts[it]}=" } ?: "X="
+        (selectedFunctionIndex(state)?.let(YEqualsMemory::name) ?: GraphTypeMemory.type.variable.storage) + "="
 
     fun bottomValue(state: TableViewState): String {
         if (editingHeader(state) || editingAskedX(state)) return state.entry
         val functionIndex = selectedFunctionIndex(state)
         return if (functionIndex == null) {
-            xValueAt(state, state.selectedRowIndex)?.let(ModeSettingsMemory::formatNumber).orEmpty()
+            xValueAt(state, state.selectedRowIndex)?.let(::fullText).orEmpty()
         } else {
-            yCellText(state, functionIndex, state.selectedRowIndex)
+            yText(state, functionIndex, state.selectedRowIndex, ::fullText)
         }
     }
 
@@ -169,7 +194,7 @@ object TableViewController {
         if (availableColumns.lastIndex < minimum) return
         state.selectedColumnIndex =
             (state.selectedColumnIndex + delta).coerceIn(minimum, availableColumns.lastIndex)
-        val visibleYColumns = VISIBLE_COLUMNS - 1
+        val visibleYColumns = layout.columns - 1
         val maximumFirstVisible = (availableColumns.size - visibleYColumns).coerceAtLeast(1)
         state.firstVisibleColumnIndex = when {
             state.selectedColumnIndex == 0 -> state.firstVisibleColumnIndex
@@ -183,13 +208,8 @@ object TableViewController {
     }
 
     private fun moveRow(state: TableViewState, delta: Int) {
-        if (!hasEnabledFunctions()) return
         if (editingHeader(state)) {
-            if (delta > 0) {
-                state.headerSelected = false
-                state.headerEntryLocked = false
-                setEntry(state, "")
-            }
+            if (delta > 0) leaveHeader(state)
             return
         }
         if (state.selectedRowIndex == 0 && delta < 0) {
@@ -212,10 +232,13 @@ object TableViewController {
         }
         state.selectedRowIndex =
             (state.selectedRowIndex + delta).coerceIn(minimumRow, maximumRow)
+        scrollToSelectedRow(state)
+    }
+
+    private fun scrollToSelectedRow(state: TableViewState) {
         state.firstVisibleRowIndex = when {
             state.selectedRowIndex < state.firstVisibleRowIndex -> state.selectedRowIndex
-            state.selectedRowIndex >= state.firstVisibleRowIndex + VISIBLE_ROWS ->
-                state.selectedRowIndex - VISIBLE_ROWS + 1
+            state.selectedRowIndex >= state.firstVisibleRowIndex + layout.rows -> state.selectedRowIndex - layout.rows + 1
             else -> state.firstVisibleRowIndex
         }
     }
@@ -238,18 +261,27 @@ object TableViewController {
     }
 
     private fun commitAskedX(state: TableViewState) {
-        val value = CalculatorDisplayMemory.evaluateRealForListEntry(state.entry) ?: return
-        while (state.askedXValues.size <= state.selectedRowIndex) {
-            state.askedXValues += BigDecimal.ZERO
-        }
-        state.askedXValues[state.selectedRowIndex] = value
+        val value = CalculatorDisplayMemory.storingReals { evaluate -> evaluate(state.entry) } ?: return
+        if (state.selectedRowIndex < state.askedXValues.size) state.askedXValues[state.selectedRowIndex] = value
+        else state.askedXValues += value
         state.requestedDependentCells.removeAll { (_, row) -> row == state.selectedRowIndex }
         setEntry(state, "")
         moveRow(state, 1)
     }
 
-    private fun appendAskedX(state: TableViewState, text: String) {
-        if (!editingAskedX(state) || state.entry.length + text.length > MAX_ENTRY_LENGTH) return
+    /** The rows under it move up, with the values that were asked for in them. */
+    private fun removeAskedRow(state: TableViewState) {
+        val removed = state.selectedRowIndex
+        if (removed !in state.askedXValues.indices) return
+        state.askedXValues.removeAt(removed)
+        val kept = state.requestedDependentCells.filter { (_, row) -> row != removed }
+            .map { (function, row) -> function to if (row > removed) row - 1 else row }
+        state.requestedDependentCells.clear()
+        state.requestedDependentCells += kept
+    }
+
+    internal fun appendAskedX(state: TableViewState, text: String) {
+        if (!editingAskedX(state) || !EntryCapacity.takes(state.entry + text, EntryCapacity.LINE)) return
         setEntry(state, state.entry + text)
     }
 
@@ -259,10 +291,11 @@ object TableViewController {
         insertMode: Boolean
     ) {
         when (command) {
-            CalculatorCommand.Left -> moveHeaderCursorLeft(state)
-            CalculatorCommand.Right -> moveHeaderCursorRight(state)
-            CalculatorCommand.Delete -> deleteHeaderToken(state)
-            CalculatorCommand.Clear -> setEntry(state, "")
+            CalculatorCommand.Left -> show(state, header(state).left(headerLine(state)))
+            CalculatorCommand.Right -> show(state, header(state).right(headerLine(state)))
+            CalculatorCommand.Delete -> show(state, header(state).delete(headerLine(state)))
+            CalculatorCommand.Backspace -> show(state, header(state).backspace(headerLine(state)))
+            CalculatorCommand.Clear -> show(state, header(state).cleared(headerLine(state)))
             CalculatorCommand.Enter -> commitHeaderExpression(state)
             is CalculatorCommand.Digit -> editHeaderAtCursor(
                 state,
@@ -278,20 +311,10 @@ object TableViewController {
             CalculatorCommand.CloseParenthesis -> editHeaderAtCursor(state, ")", insertMode)
             CalculatorCommand.Comma -> editHeaderAtCursor(state, ",", insertMode)
             CalculatorCommand.Variable -> editHeaderAtCursor(state, "X", insertMode)
-            CalculatorCommand.Square -> editHeaderAtCursor(state, "^2", insertMode)
-            CalculatorCommand.Reciprocal -> editHeaderAtCursor(state, "^-1", insertMode)
-            CalculatorCommand.InsertAns -> editHeaderAtCursor(state, "Ans", insertMode)
-            CalculatorCommand.InsertPi -> editHeaderAtCursor(state, "π", insertMode)
-            CalculatorCommand.InsertEuler -> editHeaderAtCursor(state, "e", insertMode)
-            CalculatorCommand.InsertInverseSine -> editHeaderAtCursor(state, "sin⁻¹(", insertMode)
-            CalculatorCommand.InsertInverseCosine -> editHeaderAtCursor(state, "cos⁻¹(", insertMode)
-            CalculatorCommand.InsertInverseTangent -> editHeaderAtCursor(state, "tan⁻¹(", insertMode)
-            CalculatorCommand.InsertTenPower -> editHeaderAtCursor(state, "10^(", insertMode)
-            CalculatorCommand.InsertEulerPower -> editHeaderAtCursor(state, "e^(", insertMode)
-            CalculatorCommand.InsertSquareRoot -> editHeaderAtCursor(state, "sqrt(", insertMode)
-            CalculatorCommand.InsertScientificExponent -> editHeaderAtCursor(state, "EE", insertMode)
-            CalculatorCommand.Negative -> editHeaderAtCursor(state, "-", insertMode)
-            else -> Unit
+            CalculatorCommand.Square -> editHeaderAtCursor(state, CalculatorSymbol.SQUARED.storage, insertMode)
+            CalculatorCommand.Reciprocal -> editHeaderAtCursor(state, CalculatorSymbol.RECIPROCAL.storage, insertMode)
+            CalculatorCommand.Negative -> take(state, header(state).signed(headerLine(state), insertMode))
+            else -> realEntryText(command)?.let { editHeaderAtCursor(state, it, insertMode) }
         }
     }
 
@@ -299,64 +322,37 @@ object TableViewController {
         val functionIndex = selectedFunctionIndex(state) ?: return
         YEqualsMemory.setEquation(functionIndex, state.entry)
         state.requestedDependentCells.removeAll { (index, _) -> index == functionIndex }
-        state.headerEntryLocked = false
+        leaveHeader(state)
         normalizeSelection(state)
-        if (state.selectedColumnIndex == 0) {
-            state.headerSelected = false
-            setEntry(state, "")
-        } else {
-            loadHeaderExpression(state)
-        }
     }
 
-    private fun editHeaderAtCursor(
-        state: TableViewState,
-        text: String,
-        insertMode: Boolean
-    ) {
-        val replaced = if (!insertMode && state.entryCursor < state.entry.length) {
-            ExpressionEditingTokens.structuredFractionStartingAt(state.entry, state.entryCursor)?.length
-                ?: ExpressionEditingTokens.namedVariableStartingAt(state.entry, state.entryCursor)?.length
-                ?: 1
-        } else {
-            0
-        }
-        if (state.entry.length - replaced + text.length > MAX_ENTRY_LENGTH) return
-        state.entry = state.entry.removeRange(state.entryCursor, state.entryCursor + replaced)
-            .let { it.substring(0, state.entryCursor) + text + it.substring(state.entryCursor) }
-        state.entryCursor += text.length
+    /** Back to the first cell under the header, without keeping what was typed there. */
+    private fun leaveHeader(state: TableViewState) {
+        state.headerSelected = false
+        state.headerEntryLocked = false
+        setEntry(state, "")
     }
 
-    private fun moveHeaderCursorLeft(state: TableViewState) {
-        val cursor = state.entryCursor
-        if (cursor <= 0) return
-        state.entryCursor =
-            ExpressionEditingTokens.structuredFractionEndingAt(state.entry, cursor)
-                ?.let { cursor - it.length }
-                ?: ExpressionEditingTokens.namedVariableEndingAt(state.entry, cursor)
-                    ?.let { cursor - it.length }
-                ?: cursor - 1
+    private fun editHeaderAtCursor(state: TableViewState, entry: String, insertMode: Boolean) =
+        take(state, header(state).typed(headerLine(state), entry, insertMode))
+
+    private fun headerLine(state: TableViewState) = ExpressionEditingTokens.TextEdit(state.entry, state.entryCursor)
+
+    private fun take(state: TableViewState, changed: ExpressionEditingTokens.TextEdit) {
+        if (changed.text == state.entry || EntryCapacity.takes(changed.text, YEqualsMemory.MAXIMUM_LENGTH)) show(state, changed)
     }
 
-    private fun moveHeaderCursorRight(state: TableViewState) {
-        val cursor = state.entryCursor
-        if (cursor >= state.entry.length) return
-        state.entryCursor =
-            ExpressionEditingTokens.structuredFractionStartingAt(state.entry, cursor)
-                ?.let { cursor + it.length }
-                ?: ExpressionEditingTokens.namedVariableStartingAt(state.entry, cursor)
-                    ?.let { cursor + it.length }
-                ?: cursor + 1
+    private fun show(state: TableViewState, changed: ExpressionEditingTokens.TextEdit) {
+        state.entry = changed.text
+        state.entryCursor = changed.cursor
     }
 
-    private fun deleteHeaderToken(state: TableViewState) {
-        if (state.entryCursor >= state.entry.length) return
-        val length =
-            ExpressionEditingTokens.structuredFractionStartingAt(state.entry, state.entryCursor)?.length
-                ?: ExpressionEditingTokens.namedVariableStartingAt(state.entry, state.entryCursor)?.length
-                ?: 1
-        state.entry = state.entry.removeRange(state.entryCursor, state.entryCursor + length)
-    }
+    /**
+     * The header is a row of plain text, so its cursor goes through the arguments of nDeriv(, fnInt( and Σ(.
+     * A function that is longer than an entry line keeps them whole, so that one key gets past each of them.
+     */
+    private fun header(state: TableViewState): LineEditor =
+        if (state.entry.length > ExpressionField.MAXIMUM_LENGTH) LineEditor.LINE else LineEditor.TEXT_LINE
 
     private fun loadHeaderExpression(state: TableViewState) {
         val functionIndex = selectedFunctionIndex(state) ?: return
@@ -377,11 +373,7 @@ object TableViewController {
         val availableColumns = columns()
         state.selectedColumnIndex = state.selectedColumnIndex.coerceIn(0, availableColumns.lastIndex)
         if (editingHeader(state) && state.selectedColumnIndex == 0) state.headerSelected = false
-        if (!hasEnabledFunctions()) {
-            state.headerSelected = false
-            state.selectedRowIndex = 0
-            state.firstVisibleRowIndex = 0
-        } else if (!editingHeader(state) &&
+        if (!editingHeader(state) &&
             TableSettingsMemory.independentMode() == TableEntryMode.ASK
         ) {
             val maximumRow = if (state.selectedColumnIndex == 0) {
@@ -390,14 +382,9 @@ object TableViewController {
                 state.askedXValues.lastIndex.coerceAtLeast(0)
             }
             state.selectedRowIndex = state.selectedRowIndex.coerceIn(0, maximumRow)
-            state.firstVisibleRowIndex = when {
-                state.selectedRowIndex < state.firstVisibleRowIndex -> state.selectedRowIndex
-                state.selectedRowIndex >= state.firstVisibleRowIndex + VISIBLE_ROWS ->
-                    state.selectedRowIndex - VISIBLE_ROWS + 1
-                else -> state.firstVisibleRowIndex
-            }
         }
-        val visibleYColumns = VISIBLE_COLUMNS - 1
+        scrollToSelectedRow(state)
+        val visibleYColumns = layout.columns - 1
         val maximumFirstVisible = (availableColumns.size - visibleYColumns).coerceAtLeast(1)
         state.firstVisibleColumnIndex = when {
             state.selectedColumnIndex == 0 -> state.firstVisibleColumnIndex

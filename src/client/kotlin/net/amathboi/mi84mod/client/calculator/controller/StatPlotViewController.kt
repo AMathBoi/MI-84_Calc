@@ -41,15 +41,18 @@ object StatPlotViewController {
         }
     }
 
+    /** Opens the settings of the plot at [index]. */
+    fun edit(state: StatPlotViewState, index: Int) {
+        state.selectedPlotIndex = index
+        state.selectedEditorRow = 0
+        state.screen = StatPlotScreen.EDITOR
+    }
+
     private fun activateMainItem(state: StatPlotViewState, item: Int) {
         when (item) {
-            in 0..2 -> {
-                state.selectedPlotIndex = item
-                state.selectedEditorRow = 0
-                state.screen = StatPlotScreen.EDITOR
-            }
-            3 -> StatPlotSettingsMemory.setAllEnabled(true)
-            4 -> StatPlotSettingsMemory.setAllEnabled(false)
+            in 0..2 -> edit(state, item)
+            3 -> StatPlotSettingsMemory.setAllEnabled(false)
+            4 -> StatPlotSettingsMemory.setAllEnabled(true)
         }
     }
 

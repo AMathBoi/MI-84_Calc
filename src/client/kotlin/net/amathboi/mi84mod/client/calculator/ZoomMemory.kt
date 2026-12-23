@@ -29,21 +29,32 @@ object ZoomMemory {
         return true
     }
 
+    /** ZoomSto. The range of a graph type's variable belongs to the stored window, but not to the previous one. */
     fun storeCurrent() {
         storedWindow = WindowSettingsMemory.snapshot()
         save()
+        val range = GraphTypeMemory.type.range.zip(WindowSettingsMemory.range())
+        if (range.isNotEmpty()) GraphTypeMemory.store(range.associate { (field, value) -> storedName(field) to value })
     }
 
     fun recallStored(): Boolean {
         val stored = storedWindow ?: return false
         rememberPrevious(WindowSettingsMemory.snapshot())
         WindowSettingsMemory.restore(stored)
+        WindowSettingsMemory.setRange(GraphTypeMemory.type.range.mapNotNull { GraphTypeMemory.stored(storedName(it)) })
         return true
     }
 
     /** Values exposed by VARS > Zoom; before the first ZoomSto they mirror the current window. */
     fun variableWindow(): List<String> =
         storedWindow?.toList() ?: WindowSettingsMemory.snapshot()
+
+    /** One value of [variableWindow], or of the stored range. */
+    fun value(field: CalculatorWindowVariable): String? =
+        if (field.ordinal < WindowSettingsMemory.size()) variableWindow().getOrNull(field.ordinal)
+        else GraphTypeMemory.stored(storedName(field)) ?: WindowSettingsMemory.value(field.ordinal)
+
+    private fun storedName(field: CalculatorWindowVariable): String = "Z${field.display}"
 
     fun denominators(): List<Int> = denominatorChoices
 

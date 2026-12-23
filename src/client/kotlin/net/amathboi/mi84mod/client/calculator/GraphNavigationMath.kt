@@ -5,11 +5,29 @@ import java.math.RoundingMode
 import kotlin.math.abs
 
 object GraphNavigationMath {
+    /** One step to the side. What earlier steps leave of a 0 is a 0. */
     fun clampedTraceX(currentX: Double, direction: Int, step: Double, xMin: Double, xMax: Double): Double =
-        (currentX + direction * step).coerceIn(xMin, xMax)
+        (currentX + direction * step).let { if (abs(it) < step * 1.0E-9) 0.0 else it }.coerceIn(xMin, xMax)
 
-    fun integerBound(value: Double, roundingMode: RoundingMode): String =
-        BigDecimal.valueOf(value).setScale(0, roundingMode).toPlainString()
+    fun nearestInteger(value: Double): BigDecimal = BigDecimal.valueOf(value).setScale(0, RoundingMode.HALF_EVEN)
+
+    /**
+     * The finite values ZoomFit has to show, or null while a point is still pending. Every point is
+     * read once, also after a pending one, so that all of them are asked for together.
+     */
+    fun valuesToFit(
+        expressions: List<String>,
+        xMin: Double,
+        xMax: Double,
+        read: (String, Double) -> GraphReading
+    ): List<Double>? {
+        val readings = (0..FIT_INTERVALS).flatMap { index ->
+            val x = xMin + index / FIT_INTERVALS.toDouble() * (xMax - xMin)
+            expressions.map { read(it, x) }
+        }
+        if (readings.any(GraphReading::pending)) return null
+        return readings.mapNotNull(GraphReading::value).filter(Double::isFinite)
+    }
 
     /**
      * Rejects segments whose actual midpoint disagrees sharply with straight-line interpolation.
@@ -39,5 +57,6 @@ object GraphNavigationMath {
         return abs(midpointY - interpolatedMidpointY) <= allowedDeviation
     }
 
+    private const val FIT_INTERVALS = 100
     private const val MAX_MIDPOINT_DEVIATION_IN_WINDOW_SPANS = 0.25
 }

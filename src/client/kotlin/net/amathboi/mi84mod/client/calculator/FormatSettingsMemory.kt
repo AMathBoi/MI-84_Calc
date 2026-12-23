@@ -3,7 +3,7 @@ package net.amathboi.mi84mod.client.calculator
 import java.nio.file.Path
 import net.fabricmc.loader.api.FabricLoader
 
-/** Persistent FORMAT choices; unavailable future options remain visible but cannot be selected. */
+/** Persistent FORMAT choices. Versions without PolarGC read a line that names it as RectGC. */
 object FormatSettingsMemory {
     data class FormatSetting(
         val options: List<String>,
@@ -39,9 +39,6 @@ object FormatSettingsMemory {
 
     fun selectedOption(index: Int): String = settings[index].options[selectedOptions[index]]
 
-    fun optionAvailable(settingIndex: Int, optionIndex: Int): Boolean =
-        !(settingIndex == COORDINATE_FORMAT_INDEX && optionIndex == POLAR_GC_OPTION_INDEX)
-
     fun selectPreviousSetting() {
         selectedSettingIndex = (selectedSettingIndex - 1).coerceAtLeast(0)
     }
@@ -55,6 +52,11 @@ object FormatSettingsMemory {
     fun selectNextOption() = moveOption(1)
 
     fun usesPolarCoordinates(): Boolean = selectedOption(COORDINATE_FORMAT_INDEX) == "PolarGC"
+
+    fun setPolarCoordinates(polar: Boolean) {
+        selectedOptions[COORDINATE_FORMAT_INDEX] = settings[COORDINATE_FORMAT_INDEX].options.indexOf(if (polar) "PolarGC" else "RectGC")
+        save()
+    }
 
     fun showsCoordinates(): Boolean = selectedOption(COORDINATE_DISPLAY_INDEX) == "CoordOn"
 
@@ -70,7 +72,6 @@ object FormatSettingsMemory {
         val setting = settings[selectedSettingIndex]
         val candidate = (selectedOptions[selectedSettingIndex] + direction)
             .coerceIn(setting.options.indices)
-        if (!optionAvailable(selectedSettingIndex, candidate)) return
         selectedOptions[selectedSettingIndex] = candidate
         save()
     }
@@ -79,7 +80,7 @@ object FormatSettingsMemory {
         CalculatorPersistence.load(memoryFile) { savedLines ->
             savedLines.take(settings.size).forEachIndexed { index, savedOption ->
                 val optionIndex = settings[index].options.indexOf(savedOption)
-                if (optionIndex >= 0 && optionAvailable(index, optionIndex)) {
+                if (optionIndex >= 0) {
                     selectedOptions[index] = optionIndex
                 }
             }
@@ -93,7 +94,6 @@ object FormatSettingsMemory {
     }
 
     private const val COORDINATE_FORMAT_INDEX = 0
-    private const val POLAR_GC_OPTION_INDEX = 1
     private const val COORDINATE_DISPLAY_INDEX = 1
     private const val GRID_INDEX = 2
     private const val AXES_INDEX = 3

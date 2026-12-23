@@ -1,0 +1,18 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "mi84_calc:mi84_clean_mono_bold.ttf",
+      "size": 10.0,
+      "oversample": 4.0,
+      "shift": [
+        0.0,
+        0.2
+      ]
+    },
+    {
+      "type": "reference",
+      "id": "mi84_calc:lcd_large"
+    }
+  ]
+}

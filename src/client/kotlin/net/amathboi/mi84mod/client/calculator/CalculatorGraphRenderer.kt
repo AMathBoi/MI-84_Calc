@@ -1,48 +1,71 @@
 package net.amathboi.mi84mod.client.calculator
 
-import java.math.BigDecimal
-import java.math.RoundingMode
 import kotlin.math.ceil
 import kotlin.math.floor
-import kotlin.math.atan2
 import kotlin.math.abs
-import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import net.amathboi.mi84mod.client.calculator.controller.CalculatorController
+import net.amathboi.mi84mod.client.calculator.controller.DrawingController
+import net.amathboi.mi84mod.client.calculator.controller.GraphCalcController
+import net.amathboi.mi84mod.client.calculator.controller.GraphCalcRows
+import net.amathboi.mi84mod.client.calculator.controller.TraceController
+import net.amathboi.mi84mod.client.calculator.input.CalculatorKeyLayout
+import net.amathboi.mi84mod.client.calculator.ui.CalculatorTypography
+import net.amathboi.mi84mod.client.calculator.ui.GraphLayout
 import net.amathboi.mi84mod.client.calculator.ui.GraphWindow
+import net.amathboi.mi84mod.client.calculator.ui.TraceState
 import net.amathboi.mi84mod.client.calculator.ui.ZoomGraphOperation
+import net.amathboi.mi84mod.client.calculator.ui.LcdPlotInk
 import net.minecraft.client.gui.GuiGraphics
 
 /** Graph-only renderer, including axes, functions, trace, and interactive zoom markers. */
 class CalculatorGraphRenderer(private val controller: CalculatorController) {
-    fun render(guiGraphics: GuiGraphics, x: Int, y: Int, width: Int, height: Int) {
-        val scaleX = width.toFloat() / TEXTURE_WIDTH
-        val scaleY = height.toFloat() / TEXTURE_HEIGHT
-        val left = (x + (DISPLAY_LEFT + DISPLAY_PADDING) * scaleX).toInt()
-        val right = (x + (DISPLAY_RIGHT - DISPLAY_PADDING) * scaleX).toInt() - 1
-        val displayTop = (y + (DISPLAY_TOP + DISPLAY_PADDING) * scaleY).toInt()
-        val displayBottom = (y + (DISPLAY_BOTTOM - DISPLAY_PADDING) * scaleY).toInt() - 1
-        val graphWindow = controller.readGraphWindow()
+    private var reduceMotion = false
+    private var typography = CalculatorTypography.PIXEL
+
+    /** Whether there is only one row of text under the plot, so that some of it goes to the right end of the one above. */
+    private var compact = false
+
+    /** The window that was drawn last, for a graph beside WINDOW while a field there cannot be read. */
+    private var lastWindow: GraphWindow? = null
+
+    private fun blinkVisible(): Boolean = reduceMotion || (System.currentTimeMillis() / 500L) % 2L == 0L
+
+    /** Without [hasKeys] the graph is beside a screen that has them. Then it shows [mark] and no cursor of its own. */
+    fun render(
+        guiGraphics: GuiGraphics,
+        x: Int,
+        y: Int,
+        layout: GraphLayout,
+        hasKeys: Boolean = true,
+        mark: TraceState? = null,
+        reduceMotion: Boolean = false,
+        typography: CalculatorTypography = CalculatorTypography.PIXEL
+    ) {
+        this.reduceMotion = reduceMotion
+        this.typography = typography
+        compact = layout.textRows == 1
+        val frame = layout.area
+        val contentTop = y + CalculatorKeyLayout.LCD_Y + CalculatorKeyLayout.STATUS_STRIP_HEIGHT + 1
+        val contentLeft = x + CalculatorKeyLayout.LCD_X
+        val left = contentLeft + layout.plot.left
+        val right = contentLeft + layout.plot.right - 1
+        val top = contentTop + layout.plot.top
+        val bottom = contentTop + layout.plot.bottom - 1
+        val labelY = contentTop + frame.top + 1
+        val lowerRow = contentTop + frame.bottom - 1 - LcdFace.SMALL.capHeight
+        guiGraphics.fill(left, top, right + 1, bottom + 1, PLOT_COLOR)
+        val graphWindow = controller.readGraphWindow() ?: lastWindow.takeUnless { hasKeys }
+        lastWindow = graphWindow ?: lastWindow
 
         if (graphWindow == null) {
-            CalculatorTextRenderer.draw(guiGraphics, "INVALID WINDOW", left, displayTop)
+            CalculatorTextRenderer.draw(guiGraphics, "INVALID WINDOW", left + 1, top + 1, typography = typography)
             return
         }
 
-        val tracing = controller.state.trace != null
-        val top = displayTop + if (tracing && FormatSettingsMemory.showsExpressions()) {
-            DISPLAY_LINE_HEIGHT
-        } else {
-            0
-        }
-        val bottom = displayBottom - if (tracing && FormatSettingsMemory.showsCoordinates()) {
-            DISPLAY_LINE_HEIGHT
-        } else {
-            0
-        }
-        if (tracing) renderTraceLabels(guiGraphics, left, right, displayTop, displayBottom, graphWindow)
+        if (hasKeys) renderText(guiGraphics, left, right, labelY, lowerRow)
         renderGraphGrid(guiGraphics, left, right, top, bottom, graphWindow)
         if (FormatSettingsMemory.showsAxes()) {
             renderGraphAxes(guiGraphics, left, right, top, bottom, graphWindow)
@@ -50,32 +73,29 @@ class CalculatorGraphRenderer(private val controller: CalculatorController) {
         if (FormatSettingsMemory.showsLabels()) {
             renderGraphAxisLabels(guiGraphics, left, right, top, bottom, graphWindow)
         }
-        repeat(YEqualsMemory.subscripts.size) { equationIndex ->
-            val expression = YEqualsMemory.equation(equationIndex)
-            if (expression.isNotEmpty()) {
-                renderGraphFunction(
-                    guiGraphics,
-                    expression,
-                    YEqualsMemory.colors[equationIndex],
-                    left,
-                    right,
-                    top,
-                    bottom,
-                    graphWindow
-                )
+        // Under the functions and plots, which a fill would hide.
+        if (hasKeys || controller.state.drawings.fits(graphWindow)) controller.state.drawings.shades.forEach { renderShade(guiGraphics, it, left, right, top, bottom, graphWindow) }
+        val range = DrawingController.range()
+        val paths = mutableMapOf<GraphPath, Drawn>()
+        YEqualsMemory.used().forEach { index ->
+            val look = YEqualsMemory.settings(index)
+            if (GraphType.of(index).followsRange) {
+                range?.let { renderPath(guiGraphics, GraphCurves.path(index, it), paths, look, left, right, top, bottom, graphWindow) }
+                return@forEach
+            }
+            renderGraphFunction(guiGraphics, look.ink, look.style, left, right, top, bottom, graphWindow) { x ->
+                GraphCurves.read(index, x).value
             }
         }
+        drawn = paths
         renderStatPlots(guiGraphics, left, right, top, bottom, graphWindow)
+        mark?.let { renderTraceMark(guiGraphics, it, left, right, top, bottom, graphWindow) }
+        if (!hasKeys) return
+        controller.state.graphCalc?.marks?.forEach { (question, at) ->
+            renderBound(guiGraphics, question, at.toDouble(), left, right, top, bottom, graphWindow)
+        }
         renderGraphTrace(guiGraphics, left, right, top, bottom, graphWindow)
         renderZoomGraphSelection(guiGraphics, left, right, top, bottom, graphWindow)
-    }
-
-    fun displayAspect(width: Int, height: Int): Double {
-        val scaleX = width.toFloat() / TEXTURE_WIDTH
-        val scaleY = height.toFloat() / TEXTURE_HEIGHT
-        val graphWidth = (DISPLAY_RIGHT - DISPLAY_LEFT - DISPLAY_PADDING * 2) * scaleX
-        val graphHeight = (DISPLAY_BOTTOM - DISPLAY_TOP - DISPLAY_PADDING * 2) * scaleY
-        return (graphWidth / graphHeight).toDouble()
     }
 
     private fun renderZoomGraphSelection(
@@ -103,66 +123,99 @@ class CalculatorGraphRenderer(private val controller: CalculatorController) {
             guiGraphics.fill(boxRight, boxTop, boxRight + 1, boxBottom + 1, DISPLAY_TEXT_COLOR)
         }
 
-        if ((System.currentTimeMillis() / 500L) % 2L == 0L) {
+        if (blinkVisible()) {
             guiGraphics.fill(cursorX - 3, cursorY, cursorX + 4, cursorY + 1, DISPLAY_TEXT_COLOR)
             guiGraphics.fill(cursorX, cursorY - 3, cursorX + 1, cursorY + 4, DISPLAY_TEXT_COLOR)
         }
     }
 
-    private fun renderTraceLabels(
-        guiGraphics: GuiGraphics,
-        left: Int,
-        right: Int,
-        displayTop: Int,
-        displayBottom: Int,
-        graphWindow: GraphWindow
-    ) {
-        val trace = controller.state.trace ?: return
-        val color = YEqualsMemory.colors[trace.functionIndex]
-        if (FormatSettingsMemory.showsExpressions()) {
-            val functionLabel =
-                "Y${YEqualsMemory.subscripts[trace.functionIndex]}=${YEqualsMemory.equation(trace.functionIndex)}"
-            CalculatorTextRenderer.draw(guiGraphics, functionLabel, left, displayTop, color)
+    /** What TRACE, CALC and a distribution write above and below the plot. */
+    private fun renderText(guiGraphics: GuiGraphics, left: Int, right: Int, labelY: Int, lowerRow: Int) {
+        val state = controller.state
+        val trace = state.trace
+        if (trace == null) {
+            state.drawings.newest?.let { renderShadeResults(guiGraphics, it, left, right, labelY, lowerRow) }
+            return
         }
+        val rows = footer(trace, right - left)
+        // A curve with two equations fills the row above, so its T is beside X and Y then.
+        val pair = trace.functionIndex?.let { YEqualsMemory.rowsOf(it).count() > 1 } == true
+        val labelAbove = compact && !pair && rows.label.isNotEmpty()
+        val aboveWidth = if (labelAbove) LcdText.inkWidth(rows.label, LcdFace.SMALL, typography) + HALF_ROW_MARGIN else 0
+        if (FormatSettingsMemory.showsExpressions()) renderFunctionLabel(guiGraphics, left, right - aboveWidth, labelY)
 
-        if (!FormatSettingsMemory.showsCoordinates()) return
-
-        val footerY = displayBottom - DISPLAY_LINE_HEIGHT + TRACE_FOOTER_OFFSET
-        val graphY = CalculatorDisplayMemory.evaluateForGraph(
-            YEqualsMemory.equation(trace.functionIndex), trace.x
-        )
-        val (firstLabel, secondLabel) = if (FormatSettingsMemory.usesPolarCoordinates()) {
-            if (graphY == null) {
-                "r=ERR" to "θ=ERR"
-            } else {
-                val radius = hypot(trace.x, graphY)
-                val rawAngle = atan2(graphY, trace.x)
-                val angle = if (ModeSettingsMemory.usesDegrees()) Math.toDegrees(rawAngle) else rawAngle
-                "r=${formatTraceValue(radius)}" to "θ=${formatTraceValue(angle)}"
-            }
-        } else {
-            "X=${formatTraceValue(trace.x)}" to
-                (graphY?.let { "Y=${formatTraceValue(it)}" } ?: "Y=ERR")
+        fun draw(text: String, at: Int, row: Int, ink: Int?) =
+            CalculatorTextRenderer.draw(guiGraphics, NegativeSign.answer(text), at, row, ink ?: DISPLAY_TEXT_COLOR, typography)
+        val typed = state.graphCalc?.entry
+        val typing = typed != null
+        // An exponent in the number reaches into the row of the question, which then makes room for it.
+        val raised = typed != null && !ScreenSettingsMemory.classic && MathDisplayTokens.firstPowerIn(PowerNotation.boxed(typed.text)) != null
+        val hasLowerRow = typing || rows.first.isNotEmpty() || rows.second.isNotEmpty()
+        val labelEnd = right - LcdText.inkWidth(rows.label, LcdFace.SMALL, typography)
+        when {
+            labelAbove -> draw(rows.label, labelEnd, labelY, rows.labelInk)
+            // The number that is typed starts at the left.
+            compact -> draw(rows.label, if (typing) labelEnd else left, lowerRow, rows.labelInk)
+            else -> draw(rows.label, if (raised) labelEnd else left, if (hasLowerRow) lowerRow - DISPLAY_LINE_HEIGHT else lowerRow, rows.labelInk)
         }
-        CalculatorTextRenderer.draw(guiGraphics, firstLabel, left, footerY, color)
-        val yAxisX = if (0.0 in graphWindow.xMin..graphWindow.xMax) {
-            graphXToPixel(0.0, left, right, graphWindow)
-        } else {
-            (left + right) / 2
-        }
-        CalculatorTextRenderer.draw(guiGraphics, secondLabel, yAxisX, footerY, color)
+        val columns = if (compact && pair && rows.label.isNotEmpty()) 3 else 2
+        draw(rows.first, left + (columns - 2) * (right - left) / columns, lowerRow, rows.ink)
+        draw(rows.second, left + (columns - 1) * (right - left) / columns, lowerRow, rows.ink)
     }
 
-    private fun formatTraceValue(value: Double): String {
-        if (!value.isFinite()) return "ERR"
-        val decimal = BigDecimal.valueOf(value)
-        for (decimalPlaces in 6 downTo 0) {
-            val rounded = decimal.setScale(decimalPlaces, RoundingMode.HALF_UP)
-                .stripTrailingZeros()
-                .toPlainString()
-            if (rounded.length <= TRACE_VALUE_MAX_CHARACTERS) return rounded
+    /** The lower rows of the CALC menu, which are those of TRACE without it. */
+    private fun footer(trace: TraceState, width: Int): GraphCalcRows {
+        val columns = if (compact && GraphTypeMemory.type == GraphType.PARAMETRIC) 3 else 2
+        fun fits(text: String, wholeRow: Boolean) =
+            LcdText.inkWidth(text, LcdFace.SMALL, typography) <= if (wholeRow) width else width / columns - HALF_ROW_MARGIN
+        controller.state.graphCalc?.let { return GraphCalcController.rows(it, trace, ::fits) }
+        val ink = trace.functionIndex?.let { YEqualsMemory.settings(it).textInk }
+        if (!FormatSettingsMemory.showsCoordinates()) return GraphCalcRows("", ink, "", "", ink)
+        val (first, second) = TraceController.labels(trace) { fits(it, wholeRow = false) }
+        return GraphCalcRows(TraceController.parameterLabel(trace) { fits(it, wholeRow = false) }.orEmpty(), ink, first, second, ink)
+    }
+
+    private fun renderFunctionLabel(guiGraphics: GuiGraphics, left: Int, right: Int, labelY: Int) {
+        val function = controller.state.trace?.functionIndex ?: return
+        val rows = YEqualsMemory.rowsOf(function)
+        val width = (right - left) / rows.count()
+        rows.forEachIndexed { place, row ->
+            val equation = NegativeSign.entry(ClassicNotation.text(PowerNotation.onOneLine(YEqualsMemory.equation(row))))
+            val label = "${YEqualsMemory.name(row)}=$equation"
+            val shown = shortenedLabel(label, if (rows.count() == 1) width else width - HALF_ROW_MARGIN)
+            CalculatorTextRenderer.draw(guiGraphics, shown, left + place * width, labelY, YEqualsMemory.settings(function).textInk, typography)
         }
-        return "OVERFLOW"
+    }
+
+    /** A dashed line at an answered bound or limit, with an arrow at the top towards the side that counts. */
+    private fun renderBound(
+        guiGraphics: GuiGraphics,
+        question: GraphQuestion,
+        at: Double,
+        left: Int,
+        right: Int,
+        top: Int,
+        bottom: Int,
+        graphWindow: GraphWindow
+    ) {
+        val function = controller.state.graphCalc?.curves?.firstOrNull() ?: return
+        val color = YEqualsMemory.settings(function).textInk
+        val lineX = graphXToPixel(at, left, right, graphWindow)
+        for (dashY in top..bottom step 4) guiGraphics.fill(lineX, dashY, lineX + 1, min(dashY + 2, bottom + 1), color)
+        val direction = if (question == GraphQuestion.RIGHT_BOUND) -1 else 1
+        for (offset in 1..3) {
+            val arrowX = lineX + direction * offset
+            if (arrowX in left..right) guiGraphics.fill(arrowX, top + offset - 1, arrowX + 1, top + 6 - offset, color)
+        }
+    }
+
+    /** The one-line form of an equation often does not fit, so dots show that it goes on. */
+    private fun shortenedLabel(label: String, available: Int): String {
+        fun fits(text: String) = LcdText.inkWidth(text, LcdFace.SMALL, typography) <= available
+        if (fits(label)) return label
+        var shown = label
+        while (shown.isNotEmpty() && !fits("$shown...")) shown = shown.dropLast(1)
+        return "$shown..."
     }
 
     private fun renderGraphTrace(
@@ -174,15 +227,34 @@ class CalculatorGraphRenderer(private val controller: CalculatorController) {
         graphWindow: GraphWindow
     ) {
         val trace = controller.state.trace ?: return
-        if ((System.currentTimeMillis() / 500L) % 2L != 0L) return
+        val calc = controller.state.graphCalc
+        // A typed number has no place on the graph before it is entered.
+        if (!blinkVisible() || calc?.entry != null) return
 
-        val expression = YEqualsMemory.equation(trace.functionIndex)
-        val graphY = CalculatorDisplayMemory.evaluateForGraph(expression, trace.x) ?: return
-        if (!graphY.isFinite() || trace.x !in graphWindow.xMin..graphWindow.xMax ||
+        renderTraceMark(guiGraphics, trace, left, right, top, bottom, graphWindow)
+        // While an intersection is asked for, the curve that is already chosen keeps a mark as well.
+        calc?.takeIf { it.result == null }?.curves?.filter { it != trace.functionIndex }?.forEach {
+            renderTraceMark(guiGraphics, trace.copy(functionIndex = it), left, right, top, bottom, graphWindow)
+        }
+    }
+
+    private fun renderTraceMark(
+        guiGraphics: GuiGraphics,
+        trace: TraceState,
+        left: Int,
+        right: Int,
+        top: Int,
+        bottom: Int,
+        graphWindow: GraphWindow
+    ) {
+        val place = TraceController.place(trace)
+        val graphX = place.x.value ?: return
+        val graphY = place.y.value ?: return
+        if (!graphY.isFinite() || graphX !in graphWindow.xMin..graphWindow.xMax ||
             graphY !in graphWindow.yMin..graphWindow.yMax
         ) return
 
-        val markerX = graphXToPixel(trace.x, left, right, graphWindow)
+        val markerX = graphXToPixel(graphX, left, right, graphWindow)
         val markerY = graphYToPixel(graphY, top, bottom, graphWindow)
         for (offset in -2..2) {
             guiGraphics.fill(
@@ -289,53 +361,134 @@ class CalculatorGraphRenderer(private val controller: CalculatorController) {
         } else {
             left
         }
-        CalculatorTextRenderer.draw(guiGraphics, "X", right - 4, xAxisY, GRAPH_AXIS_COLOR)
-        CalculatorTextRenderer.draw(guiGraphics, "Y", yAxisX + 1, top, GRAPH_AXIS_COLOR)
+        val xLabelWidth = LcdText.inkWidth("X", LcdFace.SMALL, typography).coerceAtLeast(3)
+        CalculatorTextRenderer.draw(guiGraphics, "X", right - xLabelWidth, xAxisY + 2, GRAPH_AXIS_COLOR, typography)
+        CalculatorTextRenderer.draw(guiGraphics, "Y", yAxisX + 2, top, GRAPH_AXIS_COLOR, typography)
     }
 
     private fun renderGraphFunction(
         guiGraphics: GuiGraphics,
-        expression: String,
         color: Int,
+        style: FunctionLineStyle,
+        left: Int,
+        right: Int,
+        top: Int,
+        bottom: Int,
+        graphWindow: GraphWindow,
+        valueAt: (Double) -> Double?
+    ) {
+        val plotWidth = (right - left).coerceAtLeast(1)
+        val sampleColumns =
+            (0..plotWidth step graphWindow.xResolution.coerceAtMost(plotWidth)).toMutableList()
+        if (sampleColumns.lastOrNull() != plotWidth) sampleColumns += plotWidth
+        val pen = GraphPen(style, left, right, top, bottom) { fillLeft, fillTop, fillRight, fillBottom ->
+            guiGraphics.fill(fillLeft, fillTop, fillRight, fillBottom, color)
+        }
+
+        var previous: GraphSample? = null
+        sampleColumns.forEach { column ->
+            val graphX =
+                graphWindow.xMin + column.toDouble() / plotWidth * (graphWindow.xMax - graphWindow.xMin)
+            val current = valueAt(graphX)?.takeIf(Double::isFinite)?.let { GraphSample(left + column, graphX, it) }
+            val prior = previous
+            val connected = prior != null && current != null && GraphNavigationMath.shouldConnectSamples(
+                prior.x, prior.y, current.x, current.y, graphWindow.yMin, graphWindow.yMax, valueAt
+            )
+            if (!connected) pen.lift()
+            if (current != null) {
+                val first = if (connected) checkNotNull(prior).pixelX + 1 else current.pixelX
+                for (pixelX in first..current.pixelX) {
+                    val graphY = if (prior == null || pixelX == current.pixelX) current.y
+                    else prior.y + (current.y - prior.y) * (pixelX - prior.pixelX) / (current.pixelX - prior.pixelX)
+                    pen.moveTo(pixelX, graphYToPixel(graphY, top, bottom, graphWindow))
+                }
+            }
+            previous = current
+        }
+    }
+
+    /** The pixels of a path in a plot, kept while it is shown because it can have thousands of points and only grows. */
+    private class Drawn(val basis: List<Any>, val raster: GraphRaster)
+
+    private var drawn = emptyMap<GraphPath, Drawn>()
+
+    private fun renderPath(
+        guiGraphics: GuiGraphics,
+        path: GraphPath,
+        kept: MutableMap<GraphPath, Drawn>,
+        look: FunctionSettings,
         left: Int,
         right: Int,
         top: Int,
         bottom: Int,
         graphWindow: GraphWindow
     ) {
-        val plotWidth = (right - left).coerceAtLeast(1)
-        val sampleColumns =
-            (0..plotWidth step graphWindow.xResolution.coerceAtMost(plotWidth)).toMutableList()
-        if (sampleColumns.lastOrNull() != plotWidth) sampleColumns += plotWidth
+        val basis = listOf(graphWindow, look.style, right - left, bottom - top)
+        val shown = drawn[path]?.takeIf { it.basis == basis }
+            ?: Drawn(basis, GraphRaster(path, graphWindow, look.style, right - left, bottom - top))
+        kept[path] = shown
+        shown.raster.runs().forEach { guiGraphics.fill(left + it.left, top + it.row, left + it.right, top + it.row + 1, look.ink) }
+    }
 
-        var previous: GraphSample? = null
-        sampleColumns.forEach { column ->
-            val graphX =
-                graphWindow.xMin + column.toDouble() / plotWidth * (graphWindow.xMax - graphWindow.xMin)
-            val graphY = CalculatorDisplayMemory.evaluateForGraph(expression, graphX)
-            val current = graphY?.let { GraphSample(left + column, graphX, it) }
-            if (current != null) {
-                previous?.let { prior ->
-                    if (GraphNavigationMath.shouldConnectSamples(
-                            prior.x,
-                            prior.y,
-                            current.x,
-                            current.y,
-                            graphWindow.yMin,
-                            graphWindow.yMax
-                        ) { midpointX ->
-                            CalculatorDisplayMemory.evaluateForGraph(expression, midpointX)
-                        }
-                    ) {
-                        drawGraphSegment(guiGraphics, prior, current, color, top, bottom, graphWindow)
-                    }
-                }
-                if (graphY in graphWindow.yMin..graphWindow.yMax) {
-                    val pixelY = graphYToPixel(graphY, top, bottom, graphWindow)
-                    guiGraphics.fill(current.pixelX, pixelY, current.pixelX + 1, pixelY + 1, color)
-                }
-            }
-            previous = current
+    private fun renderShade(
+        guiGraphics: GuiGraphics,
+        shade: GraphShade,
+        left: Int,
+        right: Int,
+        top: Int,
+        bottom: Int,
+        graphWindow: GraphWindow
+    ) = when (shade) {
+        is DistributionShade -> renderDistribution(guiGraphics, shade, left, right, top, bottom, graphWindow)
+        is IntegralShade -> renderRegion(guiGraphics, shade, left, right, top, bottom, graphWindow, shade::height)
+    }
+
+    /** Fills [shade] from the x-axis to the [height] of its curve, above and below it. */
+    private fun renderRegion(
+        guiGraphics: GuiGraphics,
+        shade: GraphShade,
+        left: Int,
+        right: Int,
+        top: Int,
+        bottom: Int,
+        graphWindow: GraphWindow,
+        height: (Double) -> Double?
+    ) {
+        val plotWidth = (right - left).coerceAtLeast(1)
+        shade.columns(graphWindow, plotWidth)?.forEach { column ->
+            val x = graphWindow.xMin + column.toDouble() / plotWidth * (graphWindow.xMax - graphWindow.xMin)
+            val curve = height(shade.inside(x)) ?: return@forEach
+            val (low, high) = min(curve, 0.0) to max(curve, 0.0)
+            if (curve == 0.0 || high < graphWindow.yMin || low > graphWindow.yMax) return@forEach
+            val fillTop = graphYToPixel(high.coerceAtMost(graphWindow.yMax), top, bottom, graphWindow)
+            val fillBottom = graphYToPixel(low.coerceAtLeast(graphWindow.yMin), top, bottom, graphWindow)
+            guiGraphics.fill(left + column, fillTop, left + column + 1, fillBottom + 1, shade.ink)
+        }
+    }
+
+    /** Another thread calculates the curve, which appears with its fill as the values arrive. */
+    private fun renderDistribution(
+        guiGraphics: GuiGraphics,
+        shade: DistributionShade,
+        left: Int,
+        right: Int,
+        top: Int,
+        bottom: Int,
+        graphWindow: GraphWindow
+    ) {
+        fun density(x: Double) = CalculatorDisplayMemory.readInBackground(shade.curve, x).value
+        renderRegion(guiGraphics, shade, left, right, top, bottom, graphWindow, ::density)
+        renderGraphFunction(
+            guiGraphics, shade.color.ink, FunctionLineStyle.THIN, left, right, top, bottom, graphWindow.copy(xResolution = 1), ::density
+        )
+    }
+
+    private fun renderShadeResults(guiGraphics: GuiGraphics, shade: DistributionShade, left: Int, right: Int, labelY: Int, lowerRow: Int) {
+        fun fits(text: String) = LcdText.inkWidth(text, LcdFace.SMALL, typography) <= (right - left) / 2 - HALF_ROW_MARGIN
+        shade.results(::fits).asReversed().forEachIndexed { row, (first, second) ->
+            val rowY = if (compact && row > 0) labelY else lowerRow - row * DISPLAY_LINE_HEIGHT
+            CalculatorTextRenderer.draw(guiGraphics, NegativeSign.answer(first), left, rowY, shade.color.textInk, typography)
+            CalculatorTextRenderer.draw(guiGraphics, NegativeSign.answer(second), (left + right) / 2, rowY, shade.color.textInk, typography)
         }
     }
 
@@ -348,7 +501,7 @@ class CalculatorGraphRenderer(private val controller: CalculatorController) {
         bottom: Int,
         graphWindow: GraphWindow
     ) {
-        guiGraphics.enableScissor(left, top, right + 1, bottom + 1)
+        CalculatorClip.push(guiGraphics, left, top, right + 1, bottom + 1)
         repeat(StatPlotSettingsMemory.size()) { plotIndex ->
             val plot = StatPlotSettingsMemory.plot(plotIndex)
             if (!plot.enabled || !StatPlotSettingsMemory.typeRendersOnGraph(plot.type)) {
@@ -374,7 +527,7 @@ class CalculatorGraphRenderer(private val controller: CalculatorController) {
                             drawStatPlotSegment(
                                 guiGraphics,
                                 segment,
-                                plot.color,
+                                LcdPlotInk.forIdentity(plot.color),
                                 left,
                                 right,
                                 top,
@@ -392,13 +545,13 @@ class CalculatorGraphRenderer(private val controller: CalculatorController) {
                         graphXToPixel(point.x, left, right, graphWindow),
                         graphYToPixel(point.y, top, bottom, graphWindow),
                         plot.mark,
-                        plot.color
+                        LcdPlotInk.forIdentity(plot.color)
                     )
                 }
                 previous = point
             }
         }
-        guiGraphics.disableScissor()
+        CalculatorClip.pop(guiGraphics)
     }
 
     private fun drawStatPlotSegment(
@@ -449,26 +602,6 @@ class CalculatorGraphRenderer(private val controller: CalculatorController) {
         }
     }
 
-    private fun drawGraphSegment(
-        guiGraphics: GuiGraphics,
-        start: GraphSample,
-        end: GraphSample,
-        color: Int,
-        top: Int,
-        bottom: Int,
-        graphWindow: GraphWindow
-    ) {
-        val pixelDistance = (end.pixelX - start.pixelX).coerceAtLeast(1)
-        for (pixelX in start.pixelX..end.pixelX) {
-            val progress = (pixelX - start.pixelX).toDouble() / pixelDistance
-            val graphY = start.y + (end.y - start.y) * progress
-            if (graphY in graphWindow.yMin..graphWindow.yMax) {
-                val pixelY = graphYToPixel(graphY, top, bottom, graphWindow)
-                guiGraphics.fill(pixelX, pixelY, pixelX + 1, pixelY + 1, color)
-            }
-        }
-    }
-
     private fun graphXToPixel(value: Double, left: Int, right: Int, graphWindow: GraphWindow): Int =
         (left + (value - graphWindow.xMin) / (graphWindow.xMax - graphWindow.xMin) * (right - left))
             .roundToInt()
@@ -502,44 +635,28 @@ class CalculatorGraphRenderer(private val controller: CalculatorController) {
     private data class GraphSample(val pixelX: Int, val x: Double, val y: Double)
 
     companion object {
-        private const val TEXTURE_WIDTH = 440
-        private const val TEXTURE_HEIGHT = 1024
-        private const val DISPLAY_LEFT = 21
-        private const val DISPLAY_TOP = 87
-        private const val DISPLAY_RIGHT = 418
-        private const val DISPLAY_BOTTOM = 343
-        private const val DISPLAY_PADDING = 8
-        private const val DISPLAY_LINE_HEIGHT = 6
-        private const val TRACE_FOOTER_OFFSET = 6
-        private const val TRACE_VALUE_MAX_CHARACTERS = 10
-        private const val DISPLAY_TEXT_COLOR = 0xFF1F1F1F.toInt()
-        private const val GRAPH_AXIS_COLOR = 0xFF555555.toInt()
-        private const val GRAPH_GRID_COLOR = 0xFFBBBBBB.toInt()
+        private const val DISPLAY_LINE_HEIGHT = 7
+        /** Keeps two results in one row apart. */
+        private const val HALF_ROW_MARGIN = 4
+        /** Lighter than the rows of text around it. */
+        private const val PLOT_COLOR = 0xFFD8E0CE.toInt()
+        private const val DISPLAY_TEXT_COLOR = 0xFF1D2A21.toInt()
+        private const val GRAPH_AXIS_COLOR = 0xFF3B4838.toInt()
+        private const val GRAPH_GRID_COLOR = 0xFF9DA994.toInt()
         private const val MAX_GRID_POINTS = 5_000L
     }
 }
 
-/** Shared half-scale text primitive used by the LCD and graph renderers. */
+/** Graph-screen text primitive: the compact LCD face in the active typography. */
 object CalculatorTextRenderer {
-    private const val DISPLAY_TEXT_SCALE = 0.5f
-
     fun draw(
         guiGraphics: GuiGraphics,
         text: String,
         x: Int,
         y: Int,
-        color: Int = 0xFF1F1F1F.toInt()
+        color: Int = 0xFF1D2A21.toInt(),
+        typography: CalculatorTypography = CalculatorTypography.PIXEL
     ) {
-        guiGraphics.pose().pushPose()
-        guiGraphics.pose().scale(DISPLAY_TEXT_SCALE, DISPLAY_TEXT_SCALE, 1f)
-        guiGraphics.drawString(
-            net.minecraft.client.Minecraft.getInstance().font,
-            text,
-            (x / DISPLAY_TEXT_SCALE).roundToInt(),
-            (y / DISPLAY_TEXT_SCALE).roundToInt(),
-            color,
-            false
-        )
-        guiGraphics.pose().popPose()
+        LcdText.draw(guiGraphics, text, x, y, color, LcdFace.SMALL, typography)
     }
 }

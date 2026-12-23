@@ -1,7 +1,10 @@
 package net.amathboi.mi84mod.client.calculator.input
 
 import net.amathboi.mi84mod.client.calculator.CalculatorVariable
+import net.amathboi.mi84mod.client.calculator.CalculatorFunction
 import net.amathboi.mi84mod.client.calculator.CalculatorListName
+import net.amathboi.mi84mod.client.calculator.CalculatorSymbol
+import net.amathboi.mi84mod.client.calculator.CalculatorToken
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorView
 import net.amathboi.mi84mod.client.calculator.ui.CompactMenuId
 import net.amathboi.mi84mod.client.calculator.ui.FunctionMenuTab
@@ -20,6 +23,7 @@ sealed interface CalculatorCommand {
     data class OpenView(val view: CalculatorView) : CalculatorCommand
     data class OpenCompactMenu(val menu: CompactMenuId) : CalculatorCommand
     data class OpenFunctionMenu(val tab: FunctionMenuTab) : CalculatorCommand
+    data object OpenCatalog : CalculatorCommand
     data object BeginFractionTemplate : CalculatorCommand
     data object QuitToHome : CalculatorCommand
     data object BeginTrace : CalculatorCommand
@@ -36,11 +40,18 @@ sealed interface CalculatorCommand {
     data object Store : CalculatorCommand
     data object Left : CalculatorCommand
     data object Right : CalculatorCommand
+    /** 2nd Left and 2nd Right: to the start and the end of the entry line. */
+    data object LineStart : CalculatorCommand
+    data object LineEnd : CalculatorCommand
     data object Up : CalculatorCommand
     data object Down : CalculatorCommand
     data object Delete : CalculatorCommand
+    /** Computer-keyboard backward deletion before cursor; distinct from physical forward [Delete]. */
+    data object Backspace : CalculatorCommand
     data object Clear : CalculatorCommand
     data object Enter : CalculatorCommand
+    /** Alpha ENTER. It means something only in the Numeric Solver and is never an ordinary [Enter]. */
+    data object Solve : CalculatorCommand
     data object InsertAns : CalculatorCommand
     data object InsertImaginaryUnit : CalculatorCommand
     data object InsertPi : CalculatorCommand
@@ -52,15 +63,40 @@ sealed interface CalculatorCommand {
     data object InsertEulerPower : CalculatorCommand
     data object InsertSquareRoot : CalculatorCommand
     data object InsertScientificExponent : CalculatorCommand
+    data object InsertSecondsMark : CalculatorCommand
+    data object InsertLeftBracket : CalculatorCommand
+    data object InsertRightBracket : CalculatorCommand
     data object OpenListLiteral : CalculatorCommand
     data object CloseListLiteral : CalculatorCommand
     data class InsertListName(val name: CalculatorListName) : CalculatorCommand
     data object RecallEntry : CalculatorCommand
+    /** RCL: copies a stored variable's contents; distinct from [RecallEntry] and from its name. */
+    data object OpenRecall : CalculatorCommand
     data object ToggleInsertMode : CalculatorCommand
     data class InsertVariable(val variable: CalculatorVariable) : CalculatorCommand
     data class Placeholder(val key: CalculatorKey, val layer: ModifierLayer) : CalculatorCommand
     data class Unsupported(val key: CalculatorKey) : CalculatorCommand
 }
+
+/** The fixed vocabulary token a shifted entry key inserts, or null for every other command. */
+val CalculatorCommand.entryToken: CalculatorToken?
+    get() = when (this) {
+        CalculatorCommand.InsertAns -> CalculatorSymbol.ANSWER
+        CalculatorCommand.InsertImaginaryUnit -> CalculatorSymbol.IMAGINARY_UNIT
+        CalculatorCommand.InsertPi -> CalculatorSymbol.PI
+        CalculatorCommand.InsertEuler -> CalculatorSymbol.EULER
+        CalculatorCommand.InsertInverseSine -> CalculatorFunction.INVERSE_SINE
+        CalculatorCommand.InsertInverseCosine -> CalculatorFunction.INVERSE_COSINE
+        CalculatorCommand.InsertInverseTangent -> CalculatorFunction.INVERSE_TANGENT
+        CalculatorCommand.InsertTenPower -> CalculatorSymbol.TEN_POWER
+        CalculatorCommand.InsertEulerPower -> CalculatorSymbol.EULER_POWER
+        CalculatorCommand.InsertSquareRoot -> CalculatorFunction.SQUARE_ROOT
+        CalculatorCommand.InsertScientificExponent -> CalculatorSymbol.SCIENTIFIC_EXPONENT
+        CalculatorCommand.InsertSecondsMark -> CalculatorSymbol.SECONDS
+        CalculatorCommand.InsertLeftBracket -> CalculatorSymbol.LEFT_BRACKET
+        CalculatorCommand.InsertRightBracket -> CalculatorSymbol.RIGHT_BRACKET
+        else -> null
+    }
 
 /** Complete command table for primary keys, with explicit placeholders for shifted layers. */
 object CalculatorKeyBindings {
@@ -93,13 +129,22 @@ object CalculatorKeyBindings {
         CalculatorKey.LN -> CalculatorCommand.InsertEulerPower
         CalculatorKey.SQUARE -> CalculatorCommand.InsertSquareRoot
         CalculatorKey.COMMA -> CalculatorCommand.InsertScientificExponent
+        CalculatorKey.LEFT -> CalculatorCommand.LineStart
+        CalculatorKey.RIGHT -> CalculatorCommand.LineEnd
         CalculatorKey.ENTER -> CalculatorCommand.RecallEntry
         CalculatorKey.DELETE -> CalculatorCommand.ToggleInsertMode
         CalculatorKey.MATH -> CalculatorCommand.OpenCompactMenu(CompactMenuId.TEST)
         CalculatorKey.STAT -> CalculatorCommand.OpenCompactMenu(CompactMenuId.LIST)
         CalculatorKey.APPS -> CalculatorCommand.OpenCompactMenu(CompactMenuId.ANGLE)
+        CalculatorKey.VARS -> CalculatorCommand.OpenCompactMenu(CompactMenuId.DISTRIBUTIONS)
+        CalculatorKey.RECIPROCAL -> CalculatorCommand.OpenCompactMenu(CompactMenuId.MATRIX)
+        CalculatorKey.TRACE -> CalculatorCommand.OpenCompactMenu(CompactMenuId.CALCULATE)
+        CalculatorKey.MULTIPLY -> CalculatorCommand.InsertLeftBracket
+        CalculatorKey.SUBTRACT -> CalculatorCommand.InsertRightBracket
         CalculatorKey.OPEN_PARENTHESIS -> CalculatorCommand.OpenListLiteral
         CalculatorKey.CLOSE_PARENTHESIS -> CalculatorCommand.CloseListLiteral
+        CalculatorKey.DIGIT_0 -> CalculatorCommand.OpenCatalog
+        CalculatorKey.STORE -> CalculatorCommand.OpenRecall
         CalculatorKey.DIGIT_1 -> CalculatorCommand.InsertListName(CalculatorListName.L1)
         CalculatorKey.DIGIT_2 -> CalculatorCommand.InsertListName(CalculatorListName.L2)
         CalculatorKey.DIGIT_3 -> CalculatorCommand.InsertListName(CalculatorListName.L3)
@@ -137,10 +182,12 @@ object CalculatorKeyBindings {
         CalculatorKey.DIGIT_5 -> CalculatorCommand.InsertVariable(CalculatorVariable.U)
         CalculatorKey.DIGIT_6 -> CalculatorCommand.InsertVariable(CalculatorVariable.V)
         CalculatorKey.SUBTRACT -> CalculatorCommand.InsertVariable(CalculatorVariable.W)
+        CalculatorKey.ADD -> CalculatorCommand.InsertSecondsMark
         CalculatorKey.STORE -> CalculatorCommand.InsertVariable(CalculatorVariable.X)
         CalculatorKey.DIGIT_1 -> CalculatorCommand.InsertVariable(CalculatorVariable.Y)
         CalculatorKey.DIGIT_2 -> CalculatorCommand.InsertVariable(CalculatorVariable.Z)
         CalculatorKey.DIGIT_3 -> CalculatorCommand.InsertVariable(CalculatorVariable.THETA)
+        CalculatorKey.ENTER -> CalculatorCommand.Solve
         else -> CalculatorCommand.Placeholder(key, ModifierLayer.ALPHA)
     }
 

@@ -1,8 +1,24 @@
 package net.amathboi.mi84mod.client.calculator.ui
 
-import net.amathboi.mi84mod.client.calculator.ExpressionEditingTokens
-import net.amathboi.mi84mod.client.calculator.CalculatorListName
+import net.amathboi.mi84mod.client.calculator.CalculatorFunction
 import net.amathboi.mi84mod.client.calculator.CalculatorListMemory
+import net.amathboi.mi84mod.client.calculator.CalculatorListName
+import net.amathboi.mi84mod.client.calculator.CalculatorMatrixMemory
+import net.amathboi.mi84mod.client.calculator.CalculatorMatrixName
+import net.amathboi.mi84mod.client.calculator.CalculatorStatisticsCommand
+import net.amathboi.mi84mod.client.calculator.CalculatorStatisticsVariable
+import net.amathboi.mi84mod.client.calculator.CalculatorSymbol
+import net.amathboi.mi84mod.client.calculator.CalculatorToken
+import net.amathboi.mi84mod.client.calculator.CalculatorWindowVariable
+import net.amathboi.mi84mod.client.calculator.CalculatorYFunction
+import net.amathboi.mi84mod.client.calculator.CalculatorZoomVariable
+import net.amathboi.mi84mod.client.calculator.CalculatorParametricFunction
+import net.amathboi.mi84mod.client.calculator.CalculatorPolarFunction
+import net.amathboi.mi84mod.client.calculator.GraphCalculationKind
+import net.amathboi.mi84mod.client.calculator.GraphTypeMemory
+import net.amathboi.mi84mod.client.calculator.ModeSettingsMemory
+import net.amathboi.mi84mod.client.calculator.RecallSource
+import net.amathboi.mi84mod.client.calculator.ModeRow
 
 enum class CompactMenuId {
     MATH,
@@ -11,16 +27,46 @@ enum class CompactMenuId {
     VARS,
     VARS_WINDOW,
     VARS_ZOOM,
+    VARS_STATISTICS,
     Y_VARS_FUNCTION,
+    Y_VARS_PARAMETRIC,
+    Y_VARS_POLAR,
+    Y_VARS_ON_OFF,
     STAT,
-    LIST
+    LIST,
+    MATRIX,
+    DISTRIBUTIONS,
+    CALCULATE
 }
 
 sealed interface CompactMenuAction {
-    data class InsertToken(val token: String) : CompactMenuAction
+    /**
+     * [source] is the stored variable the token names, which RCL copies instead of the token.
+     * [need] decides the origins that can use it.
+     */
+    data class InsertToken(
+        val token: String,
+        val source: RecallSource? = null,
+        val need: CatalogNeed = CatalogNeed.REAL
+    ) : CompactMenuAction
     data class BeginFractionTemplate(val mixedNumber: Boolean) : CompactMenuAction
+    data object BeginPiecewise : CompactMenuAction
     data class OpenSubmenu(val definition: CompactMenuDefinition) : CompactMenuAction
     data object OpenListEditor : CompactMenuAction
+
+    /** The form that asks for the lists of a STAT CALC [command]. */
+    data class OpenStatisticsForm(val command: CalculatorStatisticsCommand) : CompactMenuAction
+
+    /** The form that asks for the arguments of a DISTR [function] and pastes the call, or draws it. */
+    data class OpenDistributionForm(val function: CalculatorFunction) : CompactMenuAction
+
+    /** Inserts the text that [source] holds, as RCL does, because no token stands for it. */
+    data class CopyContents(val source: RecallSource) : CompactMenuAction
+    data object OpenSolver : CompactMenuAction
+    data class OpenMatrixEditor(val name: CalculatorMatrixName) : CompactMenuAction
+
+    /** Asks on the graph for what [kind] needs. */
+    data class BeginGraphCalculation(val kind: GraphCalculationKind) : CompactMenuAction
     data object Unavailable : CompactMenuAction
 }
 
@@ -30,6 +76,11 @@ data class CompactMenuItem(
     val action: CompactMenuAction = CompactMenuAction.Unavailable
 ) {
     val available: Boolean get() = action != CompactMenuAction.Unavailable
+
+    /** Whether the row leads to a stored variable when the menu was opened from RCL. */
+    val recallable: Boolean
+        get() = (action as? CompactMenuAction.OpenSubmenu)?.definition?.tabs?.any { tab -> tab.items.any { it.recallable } } == true ||
+            action is CompactMenuAction.CopyContents || (action as? CompactMenuAction.InsertToken)?.source != null
 }
 
 data class CompactMenuTab(
@@ -44,8 +95,16 @@ data class CompactMenuDefinition(
 
 /** Immutable compact-menu content kept outside rendering and controller routing. */
 object CompactMenuDefinitions {
-    private fun token(hotkey: String, label: String, insertedToken: String = label) =
-        CompactMenuItem(hotkey, label, CompactMenuAction.InsertToken(insertedToken))
+    private fun token(hotkey: String, token: CalculatorToken, label: String = token.display) =
+        CompactMenuItem(
+            hotkey,
+            label,
+            CompactMenuAction.InsertToken(token.entryText, RecallSource.of(token), CatalogNeed.of(token))
+        )
+
+    /** Pastes an editing template outside the registry. */
+    private fun token(hotkey: String, label: String) =
+        CompactMenuItem(hotkey, label, CompactMenuAction.InsertToken(label))
 
     private fun fraction(hotkey: String, label: String, mixedNumber: Boolean) =
         CompactMenuItem(
@@ -72,36 +131,36 @@ object CompactMenuDefinitions {
             CompactMenuTab(
                 "MATH",
                 listOf(
-                    unavailable("1", "►Frac"),
-                    unavailable("2", "►Dec"),
-                    token("3", "^3"),
-                    token("4", "³√(", "cubeRoot("),
-                    token("5", "x√(", "root("),
-                    unavailable("6", "fMin("),
-                    unavailable("7", "fMax("),
-                    unavailable("8", "nDeriv("),
-                    unavailable("9", "fnInt("),
-                    unavailable("0", "Σ("),
-                    token("A", "logBASE("),
-                    unavailable("B", "piecewise("),
-                    unavailable("C", "Numeric Solver...")
+                    token("1", CalculatorSymbol.TO_FRACTION),
+                    token("2", CalculatorSymbol.TO_DECIMAL),
+                    token("3", CalculatorSymbol.CUBED),
+                    token("4", CalculatorFunction.CUBE_ROOT),
+                    token("5", CalculatorFunction.INDEXED_ROOT),
+                    token("6", CalculatorFunction.FUNCTION_MINIMUM),
+                    token("7", CalculatorFunction.FUNCTION_MAXIMUM),
+                    token("8", CalculatorFunction.NUMERICAL_DERIVATIVE),
+                    token("9", CalculatorFunction.FUNCTION_INTEGRAL),
+                    token("0", CalculatorFunction.SUMMATION),
+                    token("A", CalculatorFunction.LOG_BASE),
+                    CompactMenuItem("B", CalculatorFunction.PIECEWISE.display, CompactMenuAction.BeginPiecewise),
+                    CompactMenuItem("C", "Numeric Solver...", CompactMenuAction.OpenSolver)
                 )
             ),
             CompactMenuTab(
                 "NUM",
                 listOf(
-                    token("1", "abs("),
-                    token("2", "round("),
-                    token("3", "iPart("),
-                    token("4", "fPart("),
-                    token("5", "int("),
-                    token("6", "min("),
-                    token("7", "max("),
-                    token("8", "lcm("),
-                    token("9", "gcd("),
-                    token("0", "remainder("),
-                    unavailable("A", "►Un/d"),
-                    unavailable("B", "►Dec"),
+                    token("1", CalculatorFunction.ABSOLUTE_VALUE),
+                    token("2", CalculatorFunction.ROUND),
+                    token("3", CalculatorFunction.INTEGER_PART),
+                    token("4", CalculatorFunction.FRACTIONAL_PART),
+                    token("5", CalculatorFunction.GREATEST_INTEGER),
+                    token("6", CalculatorFunction.MINIMUM),
+                    token("7", CalculatorFunction.MAXIMUM),
+                    token("8", CalculatorFunction.LEAST_COMMON_MULTIPLE),
+                    token("9", CalculatorFunction.GREATEST_COMMON_DIVISOR),
+                    token("0", CalculatorFunction.REMAINDER),
+                    token("A", CalculatorSymbol.IMPROPER_OR_MIXED),
+                    token("B", CalculatorSymbol.FRACTION_OR_DECIMAL),
                     fraction("C", "Un/d", mixedNumber = true),
                     fraction("D", "n/d", mixedNumber = false)
                 )
@@ -109,26 +168,26 @@ object CompactMenuDefinitions {
             CompactMenuTab(
                 "CMPLX",
                 listOf(
-                    unavailable("1", "conj("),
-                    unavailable("2", "real("),
-                    unavailable("3", "imag("),
-                    unavailable("4", "angle("),
-                    token("5", "abs("),
-                    unavailable("6", "►Rect"),
-                    unavailable("7", "►Polar")
+                    token("1", CalculatorFunction.CONJUGATE),
+                    token("2", CalculatorFunction.REAL_PART),
+                    token("3", CalculatorFunction.IMAGINARY_PART),
+                    token("4", CalculatorFunction.ANGLE),
+                    token("5", CalculatorFunction.ABSOLUTE_VALUE),
+                    token("6", CalculatorSymbol.TO_RECTANGULAR),
+                    token("7", CalculatorSymbol.TO_POLAR)
                 )
             ),
             CompactMenuTab(
                 "PROB",
                 listOf(
-                    unavailable("1", "rand"),
-                    token("2", "nPr(", "nPr("),
-                    token("3", "nCr(", "nCr("),
-                    token("4", "!"),
-                    unavailable("5", "randInt("),
-                    unavailable("6", "randNorm("),
-                    unavailable("7", "randBin("),
-                    unavailable("8", "randIntNoRep(")
+                    token("1", CalculatorSymbol.RANDOM),
+                    token("2", CalculatorSymbol.PERMUTATIONS),
+                    token("3", CalculatorSymbol.COMBINATIONS),
+                    token("4", CalculatorSymbol.FACTORIAL),
+                    token("5", CalculatorFunction.RANDOM_INTEGER),
+                    token("6", CalculatorFunction.RANDOM_NORMAL),
+                    token("7", CalculatorFunction.RANDOM_BINOMIAL),
+                    token("8", CalculatorFunction.RANDOM_INTEGERS_WITHOUT_REPETITION)
                 )
             ),
             CompactMenuTab(
@@ -136,11 +195,19 @@ object CompactMenuDefinitions {
                 listOf(
                     fraction("1", "n/d", mixedNumber = false),
                     fraction("2", "Un/d", mixedNumber = true),
-                    unavailable("3", "►Dec"),
-                    unavailable("4", "►Un/d")
+                    token("3", CalculatorSymbol.FRACTION_OR_DECIMAL),
+                    token("4", CalculatorSymbol.IMPROPER_OR_MIXED)
                 )
             )
         )
+    )
+
+    /** Beginnings of a condition. Those with two sides leave the gap before `X` for the lower end. */
+    private val conditions = listOf(
+        "X≤", "X<", "X≥", "X>",
+        "≤XandX≤", "<XandX<", "≤XandX<", "<XandX≤",
+        "X=", "X≠",
+        "abs(X)≤", "abs(X)<", "abs(X)≥", "abs(X)>", "abs(X)=", "abs(X)≠"
     )
 
     val test = CompactMenuDefinition(
@@ -148,27 +215,21 @@ object CompactMenuDefinitions {
         listOf(
             CompactMenuTab(
                 "TEST",
-                listOf("=", "≠", ">", "≥", "<", "≤").mapIndexed { index, symbol ->
+                CalculatorSymbol.relations.mapIndexed { index, symbol ->
                     token((index + 1).toString(), symbol)
                 }
             ),
             CompactMenuTab(
                 "LOGIC",
-                listOf("and", "or", "xor", "not(").mapIndexed { index, operator ->
+                (CalculatorSymbol.booleanOperators + CalculatorFunction.NOT).mapIndexed { index, operator ->
                     token((index + 1).toString(), operator)
                 }
             ),
             CompactMenuTab(
                 "CONDITIONS",
-                listOf(
-                    "lower < X < upper",
-                    "lower < X ≤ upper",
-                    "lower ≤ X < upper",
-                    "lower ≤ X ≤ upper",
-                    "outside / open",
-                    "outside / mixed"
-                ).mapIndexed { index, label ->
-                    CompactMenuItem((index + 1).toString(), label)
+                conditions.mapIndexed { index, text ->
+                    val label = text.replace("abs(X)", "|X|").replace("and", " and ")
+                    CompactMenuItem(HOTKEYS[index].toString(), label, CompactMenuAction.InsertToken(text))
                 }
             )
         )
@@ -180,14 +241,14 @@ object CompactMenuDefinitions {
             CompactMenuTab(
                 "ANGLE",
                 listOf(
-                    token("1", "°"),
-                    unavailable("2", "'"),
-                    token("3", "ʳ"),
-                    unavailable("4", "►DMS"),
-                    token("5", "R►Pr("),
-                    token("6", "R►Pθ("),
-                    token("7", "P►Rx("),
-                    token("8", "P►Ry(")
+                    token("1", CalculatorSymbol.DEGREE),
+                    token("2", CalculatorSymbol.MINUTES),
+                    token("3", CalculatorSymbol.RADIAN),
+                    token("4", CalculatorSymbol.TO_DMS),
+                    token("5", CalculatorFunction.RECTANGULAR_TO_RADIUS),
+                    token("6", CalculatorFunction.RECTANGULAR_TO_ANGLE),
+                    token("7", CalculatorFunction.POLAR_TO_X),
+                    token("8", CalculatorFunction.POLAR_TO_Y)
                 )
             )
         )
@@ -199,23 +260,24 @@ object CompactMenuDefinitions {
             CompactMenuTab(
                 "X/Y",
                 listOf(
-                    token("1", "Xmin"),
-                    token("2", "Xmax"),
-                    token("3", "Xscl"),
-                    token("4", "Ymin"),
-                    token("5", "Ymax"),
-                    token("6", "Yscl"),
-                    token("7", "Xres"),
-                    token("8", "ΔX"),
+                    token("1", CalculatorWindowVariable.X_MIN),
+                    token("2", CalculatorWindowVariable.X_MAX),
+                    token("3", CalculatorWindowVariable.X_SCALE),
+                    token("4", CalculatorWindowVariable.Y_MIN),
+                    token("5", CalculatorWindowVariable.Y_MAX),
+                    token("6", CalculatorWindowVariable.Y_SCALE),
+                    token("7", CalculatorWindowVariable.X_RESOLUTION),
+                    token("8", CalculatorWindowVariable.DELTA_X),
                     unavailable("9", "ΔY"),
                     unavailable("0", "XFact"),
                     unavailable("A", "YFact"),
-                    token("B", "TraceStep")
+                    token("B", CalculatorWindowVariable.TRACE_STEP)
                 )
             ),
             CompactMenuTab(
                 "T/θ",
-                listOf(unavailable("1", "T/θ variables"))
+                CalculatorWindowVariable.entries.drop(CalculatorWindowVariable.T_MIN.ordinal)
+                    .mapIndexed { index, field -> token("${index + 1}", field) }
             ),
             CompactMenuTab(
                 "U/V/W",
@@ -230,22 +292,75 @@ object CompactMenuDefinitions {
             CompactMenuTab(
                 "ZX/ZY",
                 listOf(
-                    token("1", "ZXmin"),
-                    token("2", "ZXmax"),
-                    token("3", "ZXscl"),
-                    token("4", "ZYmin"),
-                    token("5", "ZYmax"),
-                    token("6", "ZYscl"),
-                    token("7", "ZXres")
+                    token("1", CalculatorZoomVariable.X_MIN),
+                    token("2", CalculatorZoomVariable.X_MAX),
+                    token("3", CalculatorZoomVariable.X_SCALE),
+                    token("4", CalculatorZoomVariable.Y_MIN),
+                    token("5", CalculatorZoomVariable.Y_MAX),
+                    token("6", CalculatorZoomVariable.Y_SCALE),
+                    token("7", CalculatorZoomVariable.X_RESOLUTION)
                 )
             ),
             CompactMenuTab(
                 "ZT/Zθ",
-                listOf(unavailable("1", "ZT/Zθ variables"))
+                CalculatorZoomVariable.entries.drop(CalculatorZoomVariable.T_MIN.ordinal)
+                    .mapIndexed { index, field -> token("${index + 1}", field) }
             ),
             CompactMenuTab(
                 "ZU",
                 listOf(unavailable("1", "ZU variables"))
+            )
+        )
+    )
+
+    private fun variables(vararg variables: CalculatorStatisticsVariable): List<CompactMenuItem> =
+        variables.mapIndexed { index, variable -> token(HOTKEYS[index].toString(), variable) }
+
+    val statisticsVariables = CompactMenuDefinition(
+        CompactMenuId.VARS_STATISTICS,
+        listOf(
+            CompactMenuTab(
+                "XY",
+                variables(
+                    CalculatorStatisticsVariable.COUNT, CalculatorStatisticsVariable.MEAN_X,
+                    CalculatorStatisticsVariable.SAMPLE_DEVIATION_X, CalculatorStatisticsVariable.DEVIATION_X,
+                    CalculatorStatisticsVariable.MEAN_Y, CalculatorStatisticsVariable.SAMPLE_DEVIATION_Y,
+                    CalculatorStatisticsVariable.DEVIATION_Y, CalculatorStatisticsVariable.MINIMUM_X,
+                    CalculatorStatisticsVariable.MAXIMUM_X, CalculatorStatisticsVariable.MINIMUM_Y,
+                    CalculatorStatisticsVariable.MAXIMUM_Y
+                )
+            ),
+            CompactMenuTab(
+                "Σ",
+                variables(
+                    CalculatorStatisticsVariable.SUM_X, CalculatorStatisticsVariable.SUM_X_SQUARED,
+                    CalculatorStatisticsVariable.SUM_Y, CalculatorStatisticsVariable.SUM_Y_SQUARED, CalculatorStatisticsVariable.SUM_XY
+                )
+            ),
+            CompactMenuTab(
+                "EQ",
+                listOf(
+                    CompactMenuItem("1", "RegEQ", CompactMenuAction.CopyContents(RecallSource.RegressionEquation)),
+                    token("2", CalculatorStatisticsVariable.A),
+                    token("3", CalculatorStatisticsVariable.B),
+                    token("4", CalculatorStatisticsVariable.C),
+                    token("5", CalculatorStatisticsVariable.D),
+                    token("6", CalculatorStatisticsVariable.E),
+                    token("7", CalculatorStatisticsVariable.CORRELATION),
+                    token("8", CalculatorStatisticsVariable.DETERMINATION),
+                    token("9", CalculatorStatisticsVariable.POLYNOMIAL_DETERMINATION)
+                )
+            ),
+            CompactMenuTab("TEST", listOf(unavailable("1", "Test variables"))),
+            CompactMenuTab(
+                "PTS",
+                variables(
+                    CalculatorStatisticsVariable.MEDIAN_X_1, CalculatorStatisticsVariable.MEDIAN_Y_1,
+                    CalculatorStatisticsVariable.MEDIAN_X_2, CalculatorStatisticsVariable.MEDIAN_Y_2,
+                    CalculatorStatisticsVariable.MEDIAN_X_3, CalculatorStatisticsVariable.MEDIAN_Y_3,
+                    CalculatorStatisticsVariable.FIRST_QUARTILE, CalculatorStatisticsVariable.MEDIAN,
+                    CalculatorStatisticsVariable.THIRD_QUARTILE
+                )
             )
         )
     )
@@ -255,14 +370,30 @@ object CompactMenuDefinitions {
         listOf(
             CompactMenuTab(
                 "FUNCTION",
-                (1..9).map { index ->
-                    token(
-                        index.toString(),
-                        "Y$index",
-                        ExpressionEditingTokens.yFunctionToken(index)
-                    )
-                }
+                CalculatorYFunction.entries.map { token(it.number.toString(), it, label = it.name) }
             )
+        )
+    )
+
+    val parametricVariables = CompactMenuDefinition(
+        CompactMenuId.Y_VARS_PARAMETRIC,
+        listOf(
+            CompactMenuTab(
+                "PARAMETRIC",
+                CalculatorParametricFunction.entries.mapIndexed { index, name -> token(HOTKEYS[index].toString(), name) }
+            )
+        )
+    )
+
+    val polarVariables = CompactMenuDefinition(
+        CompactMenuId.Y_VARS_POLAR,
+        listOf(CompactMenuTab("POLAR", CalculatorPolarFunction.entries.mapIndexed { index, name -> token(HOTKEYS[index].toString(), name) }))
+    )
+
+    val functionSwitches = CompactMenuDefinition(
+        CompactMenuId.Y_VARS_ON_OFF,
+        listOf(
+            CompactMenuTab("ON/OFF", listOf(token("1", CalculatorSymbol.FUNCTIONS_ON), token("2", CalculatorSymbol.FUNCTIONS_OFF)))
         )
     )
 
@@ -279,16 +410,16 @@ object CompactMenuDefinitions {
                     unavailable("5", "Image..."),
                     unavailable("6", "String..."),
                     unavailable("7", "Table..."),
-                    unavailable("8", "Statistics...")
+                    submenu("8", "Statistics...", statisticsVariables)
                 )
             ),
             CompactMenuTab(
                 "Y-VARS",
                 listOf(
                     submenu("1", "Function...", functionVariables),
-                    unavailable("2", "Parametric..."),
-                    unavailable("3", "Polar..."),
-                    unavailable("4", "On/Off..."),
+                    submenu("2", "Parametric...", parametricVariables),
+                    submenu("3", "Polar...", polarVariables),
+                    submenu("4", "On/Off...", functionSwitches),
                     unavailable("5", "Sequence..."),
                     unavailable("6", "Background...")
                 )
@@ -296,23 +427,46 @@ object CompactMenuDefinitions {
         )
     )
 
-    val stat = CompactMenuDefinition(
+    /** The CALC tab opens forms, or pastes the commands while STAT WIZARDS is off. */
+    fun stat() = CompactMenuDefinition(
         CompactMenuId.STAT,
         listOf(
             CompactMenuTab(
                 "EDIT",
                 listOf(
                     listEditor("1", "Edit..."),
-                    unavailable("2", "SortA("),
-                    unavailable("3", "SortD("),
-                    unavailable("4", "ClrList"),
+                    token("2", CalculatorFunction.SORT_ASCENDING),
+                    token("3", CalculatorFunction.SORT_DESCENDING),
+                    token("4", CalculatorSymbol.CLEAR_LISTS),
                     unavailable("5", "SetUpEditor")
                 )
             ),
-            CompactMenuTab("CALC", listOf(unavailable("1", "Statistics..."))),
+            CompactMenuTab("CALC", calculations()),
             CompactMenuTab("TESTS", listOf(unavailable("1", "Tests...")))
         )
     )
+
+    private fun calculations(): List<CompactMenuItem> {
+        val forms = ModeSettingsMemory.isOn(ModeRow.STAT_WIZARDS)
+        fun command(hotkey: String, command: CalculatorStatisticsCommand) =
+            if (forms) CompactMenuItem(hotkey, command.display, CompactMenuAction.OpenStatisticsForm(command)) else token(hotkey, command)
+        return listOf(
+            command("1", CalculatorStatisticsCommand.ONE_VARIABLE),
+            command("2", CalculatorStatisticsCommand.TWO_VARIABLES),
+            command("3", CalculatorStatisticsCommand.MEDIAN_MEDIAN),
+            command("4", CalculatorStatisticsCommand.LINEAR_AX_B),
+            command("5", CalculatorStatisticsCommand.QUADRATIC),
+            command("6", CalculatorStatisticsCommand.CUBIC),
+            command("7", CalculatorStatisticsCommand.QUARTIC),
+            command("8", CalculatorStatisticsCommand.LINEAR_A_BX),
+            command("9", CalculatorStatisticsCommand.LOGARITHMIC),
+            command("0", CalculatorStatisticsCommand.EXPONENTIAL),
+            command("A", CalculatorStatisticsCommand.POWER),
+            command("B", CalculatorStatisticsCommand.LOGISTIC),
+            command("C", CalculatorStatisticsCommand.SINUSOIDAL),
+            unavailable("D", "Manual-Fit")
+        )
+    }
 
     fun list() = CompactMenuDefinition(
         CompactMenuId.LIST,
@@ -321,38 +475,114 @@ object CompactMenuDefinitions {
                 "NAMES",
                 (CalculatorListName.entries.map(CalculatorListName::token) + CalculatorListMemory.namedNames())
                     .mapIndexed { index, name ->
-                    token(
-                        if (index < 6) (index + 1).toString() else ('A' + index - 6).toString(),
+                    CompactMenuItem(
+                        when (index) {
+                            in 0..5 -> (index + 1).toString()
+                            in 6..31 -> ('A' + index - 6).toString()
+                            else -> " "
+                        },
                         name,
-                        CalculatorListMemory.referenceToken(name)
+                        CompactMenuAction.InsertToken(
+                            CalculatorListMemory.referenceToken(name),
+                            RecallSource.NamedList(name),
+                            CatalogNeed.LIST_NAME
+                        )
                     )
                 }
             ),
             CompactMenuTab(
                 "OPS",
                 listOf(
-                    token("1", "SortA("),
-                    token("2", "SortD("),
-                    token("3", "dim("),
-                    token("4", "Fill("),
-                    token("5", "seq("),
-                    token("6", "cumSum("),
-                    token("7", "ΔList("),
-                    token("8", "augment(")
+                    token("1", CalculatorFunction.SORT_ASCENDING),
+                    token("2", CalculatorFunction.SORT_DESCENDING),
+                    token("3", CalculatorFunction.DIMENSION),
+                    token("4", CalculatorFunction.FILL),
+                    token("5", CalculatorFunction.SEQUENCE),
+                    token("6", CalculatorFunction.CUMULATIVE_SUM),
+                    token("7", CalculatorFunction.DELTA_LIST),
+                    unavailable("8", "Select("),
+                    token("9", CalculatorFunction.AUGMENT),
+                    token("0", CalculatorFunction.LISTS_TO_MATRIX),
+                    token("A", CalculatorFunction.MATRIX_TO_LISTS),
+                    CompactMenuItem(
+                        "B",
+                        "L (list name)",
+                        CompactMenuAction.InsertToken(CalculatorListMemory.NAME_MARK.toString(), need = CatalogNeed.LIST_NAME)
+                    )
                 )
             ),
             CompactMenuTab(
                 "MATH",
                 listOf(
-                    token("1", "min("),
-                    token("2", "max("),
-                    token("3", "mean("),
-                    token("4", "median("),
-                    token("5", "sum("),
-                    token("6", "prod("),
-                    token("7", "stdDev("),
-                    token("8", "variance(")
+                    token("1", CalculatorFunction.MINIMUM),
+                    token("2", CalculatorFunction.MAXIMUM),
+                    token("3", CalculatorFunction.MEAN),
+                    token("4", CalculatorFunction.MEDIAN),
+                    token("5", CalculatorFunction.SUM),
+                    token("6", CalculatorFunction.PRODUCT),
+                    token("7", CalculatorFunction.STANDARD_DEVIATION),
+                    token("8", CalculatorFunction.VARIANCE)
                 )
+            )
+        )
+    )
+
+    /** Opens forms, or pastes the names while STAT WIZARDS is off. */
+    fun distributions() = CompactMenuDefinition(
+        CompactMenuId.DISTRIBUTIONS,
+        listOf(
+            CompactMenuTab("DISTR", formsOrNames(CalculatorFunction.distributions)),
+            CompactMenuTab("DRAW", formsOrNames(CalculatorFunction.shades.keys))
+        )
+    )
+
+    private fun formsOrNames(functions: Collection<CalculatorFunction>) = functions.mapIndexed { index, function ->
+        val hotkey = HOTKEYS[index].toString()
+        if (ModeSettingsMemory.isOn(ModeRow.STAT_WIZARDS)) {
+            CompactMenuItem(hotkey, function.display, CompactMenuAction.OpenDistributionForm(function))
+        } else {
+            token(hotkey, function)
+        }
+    }
+
+    private const val HOTKEYS = "1234567890ABCDEFG"
+
+    /** The MATH tab in TI's order. */
+    private val matrixMath = listOf(
+        CalculatorFunction.DETERMINANT, CalculatorSymbol.TRANSPOSE, CalculatorFunction.DIMENSION,
+        CalculatorFunction.FILL, CalculatorFunction.IDENTITY, CalculatorFunction.RANDOM_MATRIX,
+        CalculatorFunction.AUGMENT, CalculatorFunction.MATRIX_TO_LISTS, CalculatorFunction.LISTS_TO_MATRIX,
+        CalculatorFunction.CUMULATIVE_SUM, CalculatorFunction.ROW_ECHELON, CalculatorFunction.REDUCED_ROW_ECHELON,
+        CalculatorFunction.ROW_SWAP, CalculatorFunction.ROW_ADD, CalculatorFunction.ROW_MULTIPLY,
+        CalculatorFunction.ROW_MULTIPLY_ADD
+    ).mapIndexed { index, command -> token(HOTKEYS[index].toString(), command) }
+
+    /** NAMES and EDIT show the size of each matrix that is defined when the menu opens. */
+    fun matrix(): CompactMenuDefinition {
+        fun names(action: (CalculatorMatrixName) -> CompactMenuAction) =
+            CalculatorMatrixName.entries.mapIndexed { index, name ->
+                val size = CalculatorMatrixMemory.value(name)?.let { "  ${it.rows}×${it.columns}" }.orEmpty()
+                CompactMenuItem(HOTKEYS[index].toString(), name.display + size, action(name))
+            }
+        return CompactMenuDefinition(
+            CompactMenuId.MATRIX,
+            listOf(
+                CompactMenuTab("NAMES", names { CompactMenuAction.InsertToken(it.entryText, RecallSource.of(it), CatalogNeed.of(it)) }),
+                CompactMenuTab("MATH", matrixMath),
+                CompactMenuTab("EDIT", names(CompactMenuAction::OpenMatrixEditor))
+            )
+        )
+    }
+
+    /** The items for the curves of the graph type in use. */
+    private fun calculate() = CompactMenuDefinition(
+        CompactMenuId.CALCULATE,
+        listOf(
+            CompactMenuTab(
+                "CALCULATE",
+                GraphCalculationKind.of(GraphTypeMemory.type).mapIndexed { index, kind ->
+                    CompactMenuItem("${index + 1}", kind.label, CompactMenuAction.BeginGraphCalculation(kind))
+                }
             )
         )
     )
@@ -364,16 +594,29 @@ object CompactMenuDefinitions {
         CompactMenuId.VARS -> vars
         CompactMenuId.VARS_WINDOW -> windowVariables
         CompactMenuId.VARS_ZOOM -> zoomVariables
+        CompactMenuId.VARS_STATISTICS -> statisticsVariables
         CompactMenuId.Y_VARS_FUNCTION -> functionVariables
-        CompactMenuId.STAT -> stat
+        CompactMenuId.Y_VARS_PARAMETRIC -> parametricVariables
+        CompactMenuId.Y_VARS_POLAR -> polarVariables
+        CompactMenuId.Y_VARS_ON_OFF -> functionSwitches
+        CompactMenuId.STAT -> stat()
         CompactMenuId.LIST -> list()
+        CompactMenuId.MATRIX -> matrix()
+        CompactMenuId.DISTRIBUTIONS -> distributions()
+        CompactMenuId.CALCULATE -> calculate()
     }
 }
 
-/** Transient selection and return target for one compact token menu. */
+/**
+ * Transient selection for one compact token menu. A chosen token goes to the entry line of [originView]
+ * or its open [originFraction], and leaving without a choice goes back there. [origin] says what can be
+ * entered; a screen without an entry line sends tokens to Home.
+ */
 class CompactMenuState(
     val definition: CompactMenuDefinition,
-    val returnView: CalculatorView
+    val origin: CatalogOrigin,
+    val originView: CalculatorView,
+    val originFraction: FractionTemplateState?
 ) {
     private data class Frame(
         val definition: CompactMenuDefinition,
@@ -398,21 +641,32 @@ class CompactMenuState(
 
     val selectedItem: CompactMenuItem get() = selectedTab.items[selectedItemIndex]
 
+    /** Whether the origin cannot use [item]. Such a row does nothing. */
+    fun refuses(item: CompactMenuItem): Boolean = when (val action = item.action) {
+        is CompactMenuAction.InsertToken -> origin.menuRefusal(action.need)
+        is CompactMenuAction.CopyContents -> origin.menuRefusal(CatalogNeed.REAL)
+        // A shade is run from its form, so it needs no line to paste into.
+        is CompactMenuAction.OpenDistributionForm ->
+            if (action.function in CalculatorFunction.shades) null else origin.menuRefusal(CatalogNeed.REAL)
+        is CompactMenuAction.BeginFractionTemplate -> origin.menuFractionRefusal()
+        CompactMenuAction.BeginPiecewise -> origin.menuPiecewiseRefusal()
+        else -> null
+    } != null
+
     fun selectPreviousTab() {
-        frame.selectedTabIndex = (selectedTabIndex - 1).coerceAtLeast(0)
+        frame.selectedTabIndex = (selectedTabIndex - 1).mod(currentDefinition.tabs.size)
     }
 
     fun selectNextTab() {
-        frame.selectedTabIndex =
-            (selectedTabIndex + 1).coerceAtMost(currentDefinition.tabs.lastIndex)
+        frame.selectedTabIndex = (selectedTabIndex + 1).mod(currentDefinition.tabs.size)
     }
 
     fun selectPreviousItem() {
-        selectedItemIndex--
+        selectedItemIndex = (selectedItemIndex - 1).mod(selectedTab.items.size)
     }
 
     fun selectNextItem() {
-        selectedItemIndex++
+        selectedItemIndex = (selectedItemIndex + 1).mod(selectedTab.items.size)
     }
 
     fun selectHotkey(hotkey: String): Boolean {

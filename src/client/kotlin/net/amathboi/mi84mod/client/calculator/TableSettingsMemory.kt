@@ -1,5 +1,6 @@
 package net.amathboi.mi84mod.client.calculator
 
+import java.math.BigDecimal
 import java.nio.file.Path
 import net.fabricmc.loader.api.FabricLoader
 
@@ -21,15 +22,21 @@ object TableSettingsMemory {
     private val labels = listOf("TblStart", "ΔTbl", "Indpnt", "Depend")
     private val values = mutableListOf("0", "1")
     private val cursors = MutableList(values.size) { index -> values[index].length }
+
+    /** The last texts that were numbers, which an emptied row goes back to. */
+    private val accepted = values.toMutableList()
     private var independentMode = TableEntryMode.AUTO
     private var dependentMode = TableEntryMode.AUTO
 
     var selectedIndex = 0
         private set
 
+    /** Whether the selected row still shows its value as it was found, which the first text typed replaces. */
+    private var untouched = false
+
     init {
         load()
-        values.indices.forEach { cursors[it] = values[it].length }
+        values.indices.forEach(::accept)
     }
 
     fun size(): Int = labels.size
@@ -60,6 +67,77 @@ object TableSettingsMemory {
 
     fun selectNext() = select(selectedIndex + 1)
 
+    /**
+     * Turns what was typed in the selected row into its number, as leaving the row does, or returns why it is none.
+     * An emptied row gets its last value back. Text of an older version stays as it is until it is edited.
+     */
+    fun finishRow(): CalculatorEvaluation.Failure? = if (isValueSelected()) finish(selectedIndex) else null
+
+    private fun finish(index: Int): CalculatorEvaluation.Failure? {
+        val text = values[index]
+        if (text == accepted[index]) return null
+        values[index] = if (text.isBlank()) accepted[index] else try {
+            CalculatorNumberFormat.entryText(number(text), MAX_VALUE_LENGTH)
+        } catch (located: LocatedFailure) {
+            return located.failure
+        }
+        accept(index)
+        save()
+        return null
+    }
+
+    private fun number(text: String): BigDecimal = CalculatorDisplayMemory.storeEntry(text) { value ->
+        (value as? CalculatorScalarValue)?.realOrNull() ?: throw LocatedFailure(
+            CalculatorEvaluation.Failure(CalculatorError.DATA_TYPE, CalculatorErrorLocation.Entry(text.length))
+        )
+    }
+
+    private fun accept(index: Int) {
+        if (values[index].isNotBlank()) accepted[index] = values[index]
+        cursors[index] = values[index].length
+    }
+
+    /**
+     * Why TABLE cannot count its X values, after selecting the row to correct, or null. With Ask they are typed and
+     * neither value is needed.
+     */
+    fun problem(): CalculatorEvaluation.Failure? {
+        values.indices.forEach { index ->
+            val failure = finish(index) ?: when (CalculatorDisplayMemory.evaluateRealForListEntry(values[index])?.signum()) {
+                null -> try {
+                    number(values[index])
+                    null
+                } catch (located: LocatedFailure) {
+                    located.failure
+                }
+                0 -> CalculatorEvaluation.Failure(CalculatorError.DOMAIN, CalculatorErrorLocation.Entry(0)).takeIf { index == DELTA_TBL_INDEX }
+                else -> null
+            }
+            if (failure != null && independentMode == TableEntryMode.AUTO) return failure.also { select(index) }
+        }
+        return null
+    }
+
+    /** Puts the cursor of the selected row where an error was found. */
+    fun goTo(location: CalculatorErrorLocation) {
+        untouched = false
+        if (isValueSelected()) {
+            cursors[selectedIndex] = ((location as? CalculatorErrorLocation.Entry)?.position ?: Int.MAX_VALUE)
+                .coerceAtMost(values[selectedIndex].length)
+        }
+    }
+
+    /** The screen was opened or a row selected, so the cursor is on the first character of its value. */
+    fun showRow() {
+        untouched = true
+        if (isValueSelected()) cursors[selectedIndex] = 0
+    }
+
+    /** Keys that edit the value go on from its start; typing begins another one. */
+    private fun edit() {
+        untouched = false
+    }
+
     fun moveLeft() {
         if (isValueSelected()) moveCursorLeft() else selectMode(TableEntryMode.AUTO)
     }
@@ -68,52 +146,54 @@ object TableSettingsMemory {
         if (isValueSelected()) moveCursorRight() else selectMode(TableEntryMode.ASK)
     }
 
-    fun append(text: String, insertMode: Boolean = false) {
+    fun moveCursorToEdge(end: Boolean) {
         if (!isValueSelected()) return
-        val value = values[selectedIndex]
-        val cursor = cursors[selectedIndex]
-        val replacedLength = if (!insertMode && cursor < value.length) 1 else 0
-        if (value.length - replacedLength + text.length > MAX_VALUE_LENGTH) return
+        edit()
+        cursors[selectedIndex] = if (end) values[selectedIndex].length else 0
+    }
 
-        values[selectedIndex] =
-            value.substring(0, cursor) + text + value.substring(cursor + replacedLength)
-        cursors[selectedIndex] += text.length
-        save()
+    fun append(entry: String, insertMode: Boolean = false) {
+        if (isValueSelected()) take(LineEditor.PLAIN.typed(line, entry, insertMode))
     }
 
     fun appendDigit(digit: Char, insertMode: Boolean = false) {
         require(digit.isDigit())
-        if (!isValueSelected()) return
-        append(
-            ExpressionEditingTokens.digitEntryText(
-                values[selectedIndex],
-                cursors[selectedIndex],
-                digit
-            ),
-            insertMode
-        )
+        if (isValueSelected()) append(ExpressionEditingTokens.digitEntryText(line.text, line.cursor, digit), insertMode)
     }
 
-    fun toggleCurrentOperandSign() {
-        if (!isValueSelected()) return
-        val edit = ExpressionEditingTokens.toggleOperandSign(
-            values[selectedIndex],
-            cursors[selectedIndex],
-            MAX_VALUE_LENGTH
-        ) ?: return
-        values[selectedIndex] = edit.text
-        cursors[selectedIndex] = edit.cursor
-        save()
+    /** The sign of what is typed next. */
+    fun appendSign(insertMode: Boolean = false) {
+        if (isValueSelected()) take(LineEditor.PLAIN.signed(line, insertMode))
+    }
+
+    /** What the next key edits: nothing yet while the row still shows a value that typing replaces. */
+    private val line: ExpressionEditingTokens.TextEdit
+        get() = if (untouched) ExpressionEditingTokens.TextEdit("", 0) else ExpressionEditingTokens.TextEdit(values[selectedIndex], cursors[selectedIndex])
+
+    private fun take(changed: ExpressionEditingTokens.TextEdit) {
+        if (changed.text != line.text && !EntryCapacity.takes(changed.text, MAX_VALUE_LENGTH)) return
+        untouched = false
+        show(changed)
+    }
+
+    private fun show(changed: ExpressionEditingTokens.TextEdit) {
+        val same = changed.text == values[selectedIndex]
+        values[selectedIndex] = changed.text
+        cursors[selectedIndex] = changed.cursor
+        if (!same) save()
     }
 
     fun deleteAtCursor() {
         if (!isValueSelected()) return
-        val value = values[selectedIndex]
-        val cursor = cursors[selectedIndex]
-        if (cursor < value.length) {
-            values[selectedIndex] = value.removeRange(cursor, cursor + 1)
-            save()
-        }
+        edit()
+        show(LineEditor.PLAIN.delete(line))
+    }
+
+    fun backspaceAtCursor() {
+        if (!isValueSelected()) return
+        if (untouched) cursors[selectedIndex] = values[selectedIndex].length
+        edit()
+        show(LineEditor.PLAIN.backspace(line))
     }
 
     fun clearSelected() {
@@ -132,18 +212,20 @@ object TableSettingsMemory {
     ) {
         values[TBL_START_INDEX] = tblStart.take(MAX_VALUE_LENGTH)
         values[DELTA_TBL_INDEX] = deltaTbl.take(MAX_VALUE_LENGTH)
-        values.indices.forEach { cursors[it] = values[it].length }
+        values.indices.forEach(::accept)
         independentMode = independent
         dependentMode = dependent
         save()
     }
 
     private fun moveCursorLeft() {
+        edit()
         val cursor = cursors[selectedIndex]
         if (cursor > 0) cursors[selectedIndex] = cursor - 1
     }
 
     private fun moveCursorRight() {
+        edit()
         val cursor = cursors[selectedIndex]
         if (cursor < values[selectedIndex].length) cursors[selectedIndex] = cursor + 1
     }
@@ -159,6 +241,7 @@ object TableSettingsMemory {
 
     private fun select(index: Int) {
         selectedIndex = index.coerceIn(labels.indices)
+        showRow()
     }
 
     private fun load() {

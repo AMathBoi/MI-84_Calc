@@ -1,0 +1,25 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        " ": 2
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "mi84_calc:font/lcd_mini.png",
+      "height": 8,
+      "ascent": 7,
+      "chars": [
+        "()*+,-./01234567",
+        "89ATXYeinrx\u0398\u03b8\u03c0\u2013\u2212",
+        "\u25a1\ue001\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+      ]
+    },
+    {
+      "type": "reference",
+      "id": "mi84_calc:lcd_small"
+    }
+  ]
+}

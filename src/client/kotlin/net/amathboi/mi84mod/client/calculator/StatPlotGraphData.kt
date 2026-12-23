@@ -21,6 +21,20 @@ object StatPlotGraphData {
         }
     }
 
+    /** The plots that the graph draws. */
+    private fun drawn(): List<Int> = (0 until StatPlotSettingsMemory.size()).filter { index ->
+        StatPlotSettingsMemory.plot(index).let { it.enabled && StatPlotSettingsMemory.typeRendersOnGraph(it.type) }
+    }
+
+    /** The first plot the graph should draw whose lists do not have a y for every x. */
+    fun failure(): CalculatorEvaluation.Failure? = drawn().firstOrNull { index ->
+        val (x, y) = StatPlotSettingsMemory.plot(index).let { CalculatorListMemory.value(it.xList) to CalculatorListMemory.value(it.yList) }
+        x != null && y != null && x.dimension != y.dimension
+    }?.let { CalculatorEvaluation.Failure(CalculatorError.DIMENSION_MISMATCH, CalculatorErrorLocation.StatPlot(it)) }
+
+    /** The points of every plot that the graph draws. */
+    fun shown(): List<StatPlotPoint> = drawn().flatMap { points(it).orEmpty().filterNotNull() }
+
     /** Liang-Barsky clipping keeps arbitrary list coordinates from creating huge pixel loops. */
     fun clipSegment(
         start: StatPlotPoint,

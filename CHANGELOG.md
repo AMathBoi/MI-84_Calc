@@ -1,6 +1,76 @@
 # Changelog
 
-All notable changes to MI-84 Calculator are documented here.
+Notable changes to MI-84 Calculator.
+
+## 1.0 - 2026-12-21
+
+Local release candidate for the Block Classic GUI redesign (Minecraft 1.21.1
+Fabric, Java 21, client-only). Retains the 0.3 engine and saved files with these fixes and
+adds v1 UI preferences.
+
+### Added
+
+- **Block Classic shell and pixel typography**: 160×332 shell in three colorways (**White**, **Black**,
+  **Graphite**), 142×84 LCD, custom 7/5/4-unit pixel LCD fonts, version readout, key
+  focus rings, press feedback, and static modifier legends.
+- **Dedicated screen and sidecar**: Shared `CalculatorSession` from gameplay (`H`) or beside the
+  inventory (`H` or pixel badge), dedicated fallback when tight, whole-pixel scaling,
+  clamped drag/resize, and v1 persistent UI preferences (`mi84_calc_ui_preferences.txt`).
+- **Focused computer-keyboard entry and editing**: Typed input for digits, numpad,
+  operators, brackets, `X`, Alpha `A`–`Z` (before colliding letter
+  bindings while focused in Alpha/A-LOCK), arrows, `Delete` and token-aware `Backspace`,
+  plus rebindable shortcuts (`F6` 2nd, `F7` Alpha, `Home` Quit, and optional view/clear keys) with
+  chat/recipe-search isolation.
+- **Toolbar, Help, Hints, Settings, Accessibility**: Toast-safe collapsible toolbar with tooltips, `Tab`/`Shift+Tab`
+  focus (`Entry` → `Keypad` → `Toolbar`), 2-tab Help (`Quick Start`, `All Controls`, `Key Binds...`),
+  `Focused` tag, key hints, 3-tab Settings (`Theme`/`Layout`/`Input`),
+  `Reduce Motion`, optional `Quiet` click sound (`OFF`), and narration.
+- **Calculus**: `nDeriv(`, `fnInt(`, `Σ(`, `fMin(`, `fMax(`, `solve(`; ON/Clear stops them.
+- **Numeric Solver** (MATH `C`): solves `E1=E2` for a variable.
+- **Templates**: calculus, `piecewise(`; CONDITIONS menu.
+- **Random numbers**: `rand`, `randInt(` and three more; `seed→rand`.
+- **CATALOG** (`2nd+0`): 187 commands, help and `sinh`–`tanh⁻¹`.
+- **Raised exponents** for `^`, `e^(`, `10^(`; Right leaves them.
+- **Fractions, DMS**: `►Frac`, `►Dec`, toggles, MODE Answers/Type; `30°15'30"`, `►DMS`.
+- **Long entries**: Home and boxes hold 200 characters, scroll or wrap; a key that does not fit says so.
+- **Lists**: math, `L1(n)`, commands.
+- **Statistics**: 1/2-Var Stats and 11 regressions.
+- **DISTR**: 17 functions, 4 shades.
+- **Y=**: `Y0`, On/Off, colors, 4 line styles. **CALC** (`2nd+TRACE`).
+- **MODE**: parametric, polar and split-screen graphs, Classic; `PolarGC`.
+- **Matrices** (`2nd+x⁻¹`): `[A]`–`[J]`, literals, editor, arithmetic, MATRIX MATH.
+- **Complex numbers**: `re^(θi)` mode and the CMPLX menu; `i` works in every mode.
+- **RCL** (`2nd+STO→`): copies a stored value or function text.
+
+### Changed
+
+- `(−)` types a short raised sign: `5(−)2` is -10.
+- Results show at most 10 digits; stores keep all.
+- A list too long for Home ends in `...`.
+- TRACE and CALC keep the plot size.
+- Enter on a blank line repeats the last entry; menus wrap; typing replaces a WINDOW value.
+- The pixel badge, `H` and sidecar work in the Creative inventory; badge clicks work with a carried stack.
+- Calculator and badge clicks never drop a carried stack.
+- No card on hover; a header tag replaces the blue focus outline; toolbar clicks keep typing focus.
+- Mode rows wrap; plot inks have high contrast.
+
+### Fixed
+
+- `1.+5` keeps its operator, `X=A` its `A`; Home `→` stores lists (`{1,2,3}→L1`) and STAT→Edit shows them.
+- `5²^3` is 15625; `Y₁(3)` is the value at 3; `(-8)^(1/3)` is -2.
+- `30°15` is an error.
+- ZoomStat fits plots; Right leaves `√`; `STO→` stores Ans.
+- Home errors name their type and offer `1:Quit` and `2:Goto`.
+- A fraction in WINDOW no longer covers other rows.
+- Complex results keep tiny parts: `i²` is `-1+0i`.
+- `0^0` is `DOMAIN`; `nPr`/`nCr` are infix; `!` accepts halves from `-0.5` up.
+
+### Known limitations
+
+- No sequence graphs, F3, statistics tests, programs, apps, linking or `[deferred]` plots.
+- Verified from 1280×720 to 2560×1440 at GUI scales 2–4, not below.
+- Toasts may cover a docked header.
+- Not checked: sound, GPU.
 
 ## 0.3 - 2026-08-04
 
@@ -19,8 +89,8 @@ All notable changes to MI-84 Calculator are documented here.
 
 - `Xres` now accepts only exact integer values from 1 through 8, matching the TI-84 range.
 - The mod is declared client-only in Fabric metadata.
-- Public and maintainer documentation now distinguish available list, table, format, and plot
-  features from distribution plots, polar graphing, statistics, and other deferred systems.
+- Documentation now distinguishes available list, table, format, and plot features from deferred
+  systems.
 
 ### Fixed
 

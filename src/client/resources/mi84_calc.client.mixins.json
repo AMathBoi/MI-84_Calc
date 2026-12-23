@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "net.amathboi.mi84mod.mixin.client",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "CreativeModeInventoryScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

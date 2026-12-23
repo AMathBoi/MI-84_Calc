@@ -19,8 +19,19 @@ repositories {
     // for more information about repositories.
 }
 
+// Optional separate game directory for automated client tests. Without it, runClient uses run/.
+val agentGameDirectory = providers.gradleProperty("mi84.agentGameDir").orNull?.also { path ->
+    val directory = file(path)
+    require(Regex("outputs/agent-game/[A-Za-z0-9][A-Za-z0-9_-]{0,31}").matches(path) &&
+            directory.canonicalFile == projectDir.canonicalFile.resolve(path) &&
+            directory.resolve(".mi84-agent-game.json").isFile) {
+        "mi84.agentGameDir must be a prepared outputs/agent-game/<part> directory"
+    }
+}
+
 loom {
     splitEnvironmentSourceSets()
+    agentGameDirectory?.let { path -> runs.named("client") { runDir(path) } }
 
     mods {
         register("mi84_calc") {
@@ -144,6 +155,7 @@ tasks.jar {
     inputs.property("projectName", projectName)
 
     from("LICENSE") { rename { "${it}_$projectName" } }
+    from("THIRD_PARTY_LICENSES.txt") { rename { "THIRD_PARTY_LICENSES_$projectName.txt" } }
 }
 
 // configure the maven publication

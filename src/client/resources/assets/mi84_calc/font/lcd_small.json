@@ -1,0 +1,31 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        " ": 3
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "mi84_calc:font/lcd_small.png",
+      "height": 8,
+      "ascent": 7,
+      "chars": [
+        "!\"#$%&'()*+,-./0",
+        "123456789:;<=>?@",
+        "ABCDEFGHIJKLMNOP",
+        "QRSTUVWXYZ[\\]^_`",
+        "abcdefghijklmnop",
+        "qrstuvwxyz{|}~\u00b0\u00b2",
+        "\u00b3\u00b7\u00b9\u00d7\u00f7\u0233\u02b3\u0394\u0398\u03a3\u03b8\u03bc\u03c0\u03c3\u03c7\u1d1b",
+        "\u1d40\u2013\u2022\u207b\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089\u2191\u2192",
+        "\u2193\u2194\u2212\u221a\u222b\u2260\u2264\u2265\u2423\u25a1\u25ba\ue000\ue001\u0000\u0000\u0000"
+      ]
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

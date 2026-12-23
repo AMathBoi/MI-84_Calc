@@ -13,16 +13,27 @@ import org.slf4j.LoggerFactory
 object CalculatorPersistence {
     private val logger = LoggerFactory.getLogger("mi84_calc/persistence")
 
-    fun load(path: Path, consume: (List<String>) -> Unit) {
+    /** Changes whenever any store does, because every store saves each change through here. */
+    var revision = 0
+        private set
+
+    /** Counts a change that no file keeps. */
+    fun touch() {
+        revision++
+    }
+
+    /** A [lenient] store takes a damaged file line by line, with a mark for each byte that is no text. */
+    fun load(path: Path, lenient: Boolean = false, consume: (List<String>) -> Unit) {
         if (!Files.exists(path)) return
         try {
-            consume(Files.readAllLines(path, StandardCharsets.UTF_8))
+            consume(if (lenient) String(Files.readAllBytes(path), StandardCharsets.UTF_8).lines() else Files.readAllLines(path, StandardCharsets.UTF_8))
         } catch (exception: Exception) {
             logger.error("Failed to load calculator state from {}", path, exception)
         }
     }
 
     fun save(path: Path, lines: () -> List<String>) {
+        revision++
         val parent = path.toAbsolutePath().parent
         var temporaryFile: Path? = null
         try {

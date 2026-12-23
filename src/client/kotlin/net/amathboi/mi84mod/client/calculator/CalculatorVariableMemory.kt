@@ -5,7 +5,7 @@ import java.nio.file.Path
 import net.fabricmc.loader.api.FabricLoader
 
 /** Typed scalar variables accepted by the Alpha A-Z and θ input layer. */
-enum class CalculatorVariable(val symbol: Char) {
+enum class CalculatorVariable(val symbol: Char) : CalculatorToken {
     A('A'),
     B('B'),
     C('C'),
@@ -34,18 +34,16 @@ enum class CalculatorVariable(val symbol: Char) {
     Z('Z'),
     THETA('θ');
 
+    override val storage: String = symbol.toString()
+
     companion object {
         fun fromSymbol(symbol: Char): CalculatorVariable? = entries.firstOrNull { it.symbol == symbol }
     }
 }
 
-data class CalculatorScalarValue(
-    val real: BigDecimal,
-    val imaginary: BigDecimal? = null
-)
-
 /**
- * Persistent scalar A-Z/θ storage. Every variable defaults to real zero. X is mirrored to the
+ * Persistent scalar A-Z/θ storage. Every variable defaults to real zero, and a stored imaginary
+ * part keeps the value complex even when it is zero. X is mirrored to the
  * legacy display-memory `x` line so existing `expression->X` saves remain compatible.
  */
 object CalculatorVariableMemory {
@@ -63,11 +61,15 @@ object CalculatorVariableMemory {
     fun value(variable: CalculatorVariable): CalculatorScalarValue = values.getValue(variable)
 
     fun set(variable: CalculatorVariable, real: BigDecimal, imaginary: BigDecimal? = null) {
-        values[variable] = CalculatorScalarValue(
-            real,
-            imaginary?.takeUnless { it.compareTo(BigDecimal.ZERO) == 0 }
-        )
+        values[variable] = CalculatorScalarValue(real, imaginary)
         loadedVariables += variable
+        save()
+    }
+
+    /** Real values for several variables, saved together. */
+    fun setAll(changes: Map<CalculatorVariable, BigDecimal>) {
+        changes.forEach { (variable, value) -> values[variable] = CalculatorScalarValue(value) }
+        loadedVariables += changes.keys
         save()
     }
 
@@ -93,10 +95,7 @@ object CalculatorVariableMemory {
                 val imaginary = parts.getOrNull(2)
                     ?.takeIf(String::isNotEmpty)
                     ?.toBigDecimalOrNull()
-                values[variable] = CalculatorScalarValue(
-                    real,
-                    imaginary?.takeUnless { it.compareTo(BigDecimal.ZERO) == 0 }
-                )
+                values[variable] = CalculatorScalarValue(real, imaginary)
                 loadedVariables += variable
             }
         }

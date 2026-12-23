@@ -2,8 +2,6 @@ package net.amathboi.mi84mod.client.calculator
 
 import java.math.BigDecimal
 import java.math.MathContext
-import java.math.RoundingMode
-import kotlin.math.sqrt
 
 /** Pure list operations. Menu routing and list-editor presentation deliberately do not live here. */
 object CalculatorListOperations {
@@ -11,9 +9,28 @@ object CalculatorListOperations {
 
     fun dimension(list: CalculatorListValue): BigDecimal = BigDecimal.valueOf(list.dimension.toLong())
 
-    fun fill(value: CalculatorScalarValue, dimension: Int): CalculatorListValue {
-        require(dimension in 0..CalculatorListValue.MAX_LIST_LENGTH) { "Invalid dimension" }
-        return CalculatorListValue(List(dimension) { value })
+    /**
+     * A list of [calculate] for each element. Every operand is a number, which stands beside all of them, or a
+     * real list; the lists have to be equally long and not empty. Each element is a step of [work].
+     */
+    internal fun elementwise(
+        operands: List<CalculatorValue>,
+        work: CalculationWork,
+        calculate: (List<CalculatorScalarValue>) -> CalculatorScalarValue
+    ): CalculatorListValue {
+        val lists = operands.filterIsInstance<CalculatorListValue>()
+        if (operands.any { it !is CalculatorListValue && it !is CalculatorScalarValue }) fail(CalculatorError.DATA_TYPE)
+        val dimension = lists.first().dimension
+        if (lists.any { it.dimension != dimension }) fail(CalculatorError.DIMENSION_MISMATCH)
+        if (dimension == 0) fail(CalculatorError.INVALID_DIMENSION)
+        if (lists.any { it.hasComplexValues } || operands.any { (it as? CalculatorScalarValue)?.imaginary != null }) {
+            fail(CalculatorError.UNSUPPORTED_LIST)
+        }
+        return CalculatorListValue(List(dimension) { position ->
+            work.step()
+            calculate(operands.map { (it as? CalculatorListValue)?.values?.get(position) ?: it as CalculatorScalarValue })
+                .also { if (it.imaginary != null) fail(CalculatorError.UNSUPPORTED_LIST) }
+        })
     }
 
     fun sequence(start: BigDecimal, end: BigDecimal, step: BigDecimal = BigDecimal.ONE): CalculatorListValue {
@@ -22,7 +39,7 @@ object CalculatorListOperations {
         val result = mutableListOf<CalculatorScalarValue>()
         var current = start
         while ((step.signum() > 0 && current <= end) || (step.signum() < 0 && current >= end)) {
-            require(result.size < CalculatorListValue.MAX_LIST_LENGTH) { "List is too long" }
+            if (result.size == CalculatorListValue.MAX_LIST_LENGTH) fail(CalculatorError.INVALID_DIMENSION)
             result += CalculatorScalarValue(current)
             current = current.add(step, mc)
         }
@@ -45,8 +62,10 @@ object CalculatorListOperations {
         })
     }
 
-    fun augment(first: CalculatorListValue, second: CalculatorListValue): CalculatorListValue =
-        CalculatorListValue(first.values + second.values)
+    fun augment(first: CalculatorListValue, second: CalculatorListValue): CalculatorListValue {
+        if (first.dimension + second.dimension > CalculatorListValue.MAX_LIST_LENGTH) fail(CalculatorError.INVALID_DIMENSION)
+        return CalculatorListValue(first.values + second.values)
+    }
 
     fun sortAscending(list: CalculatorListValue): CalculatorListValue {
         requireReal(list)
@@ -71,34 +90,76 @@ object CalculatorListOperations {
         return lists.map { list -> CalculatorListValue(indices.map(list.values::get)) }
     }
 
-    fun sum(list: CalculatorListValue): BigDecimal = reals(list).fold(BigDecimal.ZERO) { a, b -> a.add(b, mc) }
-    fun product(list: CalculatorListValue): BigDecimal = reals(list).fold(BigDecimal.ONE) { a, b -> a.multiply(b, mc) }
-    fun minimum(list: CalculatorListValue): BigDecimal = reals(list).minOrNull() ?: error("Empty list")
-    fun maximum(list: CalculatorListValue): BigDecimal = reals(list).maxOrNull() ?: error("Empty list")
-    fun mean(list: CalculatorListValue): BigDecimal {
-        val values = reals(list)
-        require(values.isNotEmpty()) { "Empty list" }
-        return values.fold(BigDecimal.ZERO) { a, b -> a.add(b, mc) }.divide(BigDecimal.valueOf(values.size.toLong()), mc)
-    }
-    fun median(list: CalculatorListValue): BigDecimal {
-        val values = reals(list).sorted()
-        require(values.isNotEmpty()) { "Empty list" }
-        val middle = values.size / 2
-        return if (values.size % 2 == 1) values[middle] else values[middle - 1].add(values[middle], mc).divide(BigDecimal("2"), mc)
-    }
-    fun variance(list: CalculatorListValue): BigDecimal {
-        val values = reals(list)
-        require(values.size >= 2) { "Invalid dimension" }
-        val average = mean(list)
-        return values.fold(BigDecimal.ZERO) { total, value ->
-            total.add(value.subtract(average, mc).pow(2, mc), mc)
-        }.divide(BigDecimal.valueOf((values.size - 1).toLong()), mc)
-    }
-    fun standardDeviation(list: CalculatorListValue): BigDecimal =
-        BigDecimal.valueOf(sqrt(variance(list).toDouble())).setScale(14, RoundingMode.HALF_UP).stripTrailingZeros()
+    fun sum(list: CalculatorListValue): BigDecimal = elements(list).fold(BigDecimal.ZERO) { a, b -> a.add(b, mc) }
+    fun product(list: CalculatorListValue): BigDecimal = elements(list).fold(BigDecimal.ONE) { a, b -> a.multiply(b, mc) }
+    fun minimum(list: CalculatorListValue): BigDecimal = elements(list).min()
+    fun maximum(list: CalculatorListValue): BigDecimal = elements(list).max()
 
-    private fun reals(list: CalculatorListValue): List<BigDecimal> {
+    /** The elements from place [start] to [end], both counted from 1. */
+    fun range(list: CalculatorListValue, start: BigDecimal, end: BigDecimal?): CalculatorListValue {
+        if (listOfNotNull(start, end).any { !RealScalarFunctions.isInteger(it) } || start.signum() <= 0) fail(CalculatorError.DOMAIN)
+        val last = end ?: dimension(list)
+        if (start > last || last > dimension(list)) fail(CalculatorError.INVALID_DIMENSION)
+        return CalculatorListValue(list.values.subList(start.toInt() - 1, last.toInt()))
+    }
+
+    /** With [frequencies], each element counts as often as the number beside it says, which may be a fraction. */
+    fun mean(list: CalculatorListValue, frequencies: CalculatorListValue? = null): BigDecimal {
+        val values = weighted(list, frequencies)
+        if (values.any { it.count.signum() < 0 }) fail(CalculatorError.STAT)
+        return average(values)
+    }
+
+    fun median(list: CalculatorListValue, frequencies: CalculatorListValue? = null): BigDecimal {
+        val values = weighted(list, frequencies)
+        if (values.any { it.count.signum() < 0 }) fail(CalculatorError.DOMAIN)
+        val counted = values.filter { it.count.signum() > 0 }.sortedBy { it.value }
+        if (counted.isEmpty()) fail(CalculatorError.STAT)
+        val half = total(counted).divide(TWO, mc)
+        var passed = BigDecimal.ZERO
+        counted.forEachIndexed { index, element ->
+            passed = passed.add(element.count, mc)
+            if (passed > half) return element.value
+            if (passed.compareTo(half) == 0) return element.value.add(counted[index + 1].value, mc).divide(TWO, mc)
+        }
+        error("Half of the elements are never passed")
+    }
+
+    /** Of a sample: the reference divides by the count less one, which has no value for a single element. */
+    fun variance(list: CalculatorListValue, frequencies: CalculatorListValue? = null): BigDecimal {
+        val values = weighted(list, frequencies)
+        if (values.any { it.count.signum() < 0 }) fail(CalculatorError.STAT)
+        if (values.any { !RealScalarFunctions.isInteger(it.count) }) fail(CalculatorError.DOMAIN)
+        val average = average(values)
+        val others = total(values).subtract(BigDecimal.ONE, mc)
+        if (others.signum() == 0) fail(CalculatorError.DOMAIN)
+        return values.fold(BigDecimal.ZERO) { sum, (value, count) ->
+            sum.add(value.subtract(average, mc).pow(2, mc).multiply(count, mc), mc)
+        }.divide(others, mc)
+    }
+
+    private data class Counted(val value: BigDecimal, val count: BigDecimal)
+
+    private fun weighted(list: CalculatorListValue, frequencies: CalculatorListValue?): List<Counted> {
+        val values = elements(list)
+        if (frequencies == null) return values.map { Counted(it, BigDecimal.ONE) }
+        if (frequencies.dimension != list.dimension) fail(CalculatorError.DIMENSION_MISMATCH)
+        return values.zip(elements(frequencies), ::Counted)
+    }
+
+    private fun total(values: List<Counted>): BigDecimal = values.fold(BigDecimal.ZERO) { sum, it -> sum.add(it.count, mc) }
+
+    private fun average(values: List<Counted>): BigDecimal {
+        val total = total(values)
+        if (total.signum() == 0) fail(CalculatorError.DIVISION_BY_ZERO)
+        return values.fold(BigDecimal.ZERO) { sum, (value, count) -> sum.add(value.multiply(count, mc), mc) }.divide(total, mc)
+    }
+
+    private val TWO = BigDecimal("2")
+
+    private fun elements(list: CalculatorListValue): List<BigDecimal> {
         requireReal(list)
+        if (list.dimension == 0) fail(CalculatorError.INVALID_DIMENSION)
         return list.values.map { it.real }
     }
     private fun requireReal(list: CalculatorListValue) {

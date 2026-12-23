@@ -1,0 +1,100 @@
+# Matrices
+
+Matrix values, `2nd+x⁻¹` MATRIX, the matrix editor and storage. Arithmetic, functions and conversions are in
+[matrix operations](matrix-operations.md). Paths: [source map](../source-map.md). Types:
+[typed values](values-and-tokens.md).
+
+## Values
+
+- `[A]`–`[J]` hold real numbers. A matrix has 1–99 rows, 1–99 columns and at most 400 elements. The size
+  is checked before anything is allocated or stored.
+- `[A]` and the scalar `A` are different names. A matrix name is one unit for the cursor and Delete. It
+  comes only from the MATRIX menu; typed `[`, `A`, `]` is SYNTAX, as on the reference.
+- Elements keep the engine's full precision. The screen follows [MODE](number-display.md).
+
+## Home
+
+| Entry | Result |
+|---|---|
+| `[[1,2,3][4,5,6]]` | A 2×3 matrix. Each element is a real expression. A comma between rows is SYNTAX. |
+| `[[1,2][3]]` | INVALID DIMENSION |
+| `[A]`, `Ans` | The matrix; Ans keeps its raw elements |
+| Row and column after a name | One element, usable in any scalar expression |
+| `[[…]]→[A]`, `[B]→[A]`, `Ans→[A]` | Stores the whole matrix |
+| `5→` before such an element | Replaces that element of an existing matrix |
+| `5→[A]`, `{1,2}→[A]`, `[A]→C`, a list or complex element | DATA TYPE |
+| Position outside the matrix | INVALID DIMENSION; one argument instead of two is ARGUMENT |
+| Undefined name | UNDEFINED |
+| More than 400 elements | MEMORY |
+| `{3,2}→dim([A])` | Resizes `[A]`, or creates it with zeros: [sizes](matrix-operations.md#functions) |
+
+A failed entry changes no matrix, scalar, list, Ans or random state. A line holds 200 characters (a name
+counts as one), so large matrices are entered in the editor.
+
+```text
+[B](2,3)*10     5→[A](1,2)     [[1/3,2][3,4]]→[C]
+```
+
+**Answers.** A matrix that fits is drawn with brackets. A larger one is drawn small, with a line such as
+`20×20: rows 1-6, cols 1-7`. Up selects the answer; the arrows then move from element to element and the
+visible part follows. Up and Down leave it past the first or last row and Enter leaves it at once. As
+TI documents, a matrix answer is not pasted by Enter; use `Ans`.
+
+## MATRIX menu
+
+| Tab | Rows |
+|---|---|
+| NAMES | `[A]`–`[J]` with their size. Pastes the name; `J` is hotkey `0`. |
+| MATH | The 16 [functions and commands](matrix-operations.md#functions), hotkeys `1`–`0` and `A`–`F` |
+| EDIT | `[A]`–`[J]`. An undefined matrix is created as 1×1 with 0. |
+
+`[` and `]` are `2nd+×` and `2nd+−`, the bracket keys of the keyboard, or CATALOG. NAMES pastes into the
+screen it was opened from: Home, Y=, WINDOW, solver, table and list fields and matrix cells. These
+fields need one real value, so one element or `det([A])` works and a whole matrix does not: the list editor and matrix cells
+keep the entry, WINDOW gives an invalid window, and Y= points are undefined. MODE, a dimension
+and other places without a cursor refuse the row. F3 MTRX stays unavailable.
+
+[RCL](recall.md) copies a matrix as a literal, to Home only.
+
+## Editor
+
+| Key | Dimension | Cell |
+|---|---|---|
+| Digits | Up to two; the first one replaces the number | Replace the stored value |
+| Expression keys, menus, CATALOG, RCL | Refused | Insert, as in other real fields |
+| Enter | Set it and go on | Store and go right, then to the next row; the last cell goes to the first. On an unedited cell: edit the stored value |
+| Up / Down | Set it and move | Store and move; above row 1 are the dimensions |
+| Left / Right | Rows / columns | Move to the next cell, or move the cursor while editing |
+| Del, Backspace, INS | Edit in place | Edit in place |
+| Clear | Empty the entry; again: stored value | Same |
+| 2nd Quit, or another screen | Leave without storing the typed text | Same |
+
+- A dimension takes effect when it is set. Elements keep their row and column, new ones are 0 and
+  cut ones are gone. Size 0 is INVALID DIMENSION; more than 400 elements is MEMORY.
+- Cells show about nine characters. The bottom line shows the selected one with 14 digits. Leaving it unchanged
+  keeps every stored digit. Triangles beside the size show where more cells are.
+- A bad value opens the [error screen](home-errors.md): Goto returns to the typed text, Quit goes Home.
+  Neither changes the matrix nor adds a history row.
+
+## Saved files
+
+| File | Content |
+|---|---|
+| `config/mi84_calc_matrices.txt` | `matrices⇥1`, then one line per matrix: name, rows, columns, elements in plain digits |
+| `config/mi84_calc_display_memory.txt` | One added line `matrix⇥…`, present only while Ans is a matrix |
+
+- Both are written atomically. No other file changed, and there is no migration.
+- A missing file means no matrices. A damaged line is ignored and kept until its name gets a new value.
+  A file from a later version is neither read nor replaced; matrices then last for the session.
+- Earlier MI-84 versions ignore the matrix file. They skip the `matrix` line, show the answer as text, and drop the
+  line on their next save; their Ans is then the newest scalar.
+- A running calculation, graph or table reads one immutable snapshot, not later edits.
+
+## Evidence and known differences
+
+Compared with the ti84calc.com simulator (OS unknown). Official guides: TI-RG-CE and TI-GSG-CE-570
+state the names, 1–99 and 400-element limits, element stores, RCL and that matrix answers are not pasted.
+
+- Reading an answer element by element, its size line, the triangles and the size hint are MI-84's own.
+  How hardware draws large answers was not observed.
+- Fractions inside a matrix answer are written on one line.

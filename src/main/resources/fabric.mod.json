@@ -3,7 +3,7 @@
   "id": "mi84_calc",
   "version": "${version}",
   "name": "MI-84 Calculator",
-  "description": "A client-side, in-inventory graphing calculator overlay for Minecraft.",
+  "description": "A client-side TI-84-style graphing calculator for Minecraft with dedicated and inventory sidecar views, keyboard and mouse input, and three Block Classic colorways.",
   "authors": ["AMathBoi"],
   "contact": {
     "homepage": "https://github.com/AMathBoi/MI-84_Calc",
@@ -34,7 +34,10 @@
     ]
   },
   "mixins": [
-
+    {
+      "config": "mi84_calc.client.mixins.json",
+      "environment": "client"
+    }
   ],
   "depends": {
     "fabricloader": ">=0.19.2",
