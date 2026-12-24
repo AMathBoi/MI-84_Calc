@@ -2019,8 +2019,10 @@ class CalculatorRegressionTest {
         assertEquals(state, CalculatorRandomMemory.state)
         val controller = CalculatorSession().controller
         CalculatorDisplayMemory.appendRecalledHistory("randBin(1EE9,.5)")
-        controller.dispatch(CalculatorInputEvent(CalculatorKey.ENTER))
-        controller.dispatch(CalculatorInputEvent(CalculatorKey.CLEAR))
+        stoppedBeforeItRuns {
+            controller.dispatch(CalculatorInputEvent(CalculatorKey.ENTER))
+            controller.dispatch(CalculatorInputEvent(CalculatorKey.CLEAR))
+        }
         settle(controller) { controller.state.calculation != null }
         assertEquals(CalculatorError.BREAK, controller.state.homeError?.failure?.error)
         assertEquals(state, CalculatorRandomMemory.state)
@@ -8089,9 +8091,11 @@ class CalculatorRegressionTest {
         }
         val keys = TemplateKeys()
         CalculatorDisplayMemory.appendRecalledHistory("piecewise($long,1)")
-        keys.press(CalculatorKey.ENTER)
-        assertTrue(keys.state.calculation != null)
-        keys.press(CalculatorKey.ON)
+        stoppedBeforeItRuns {
+            keys.press(CalculatorKey.ENTER)
+            assertTrue(keys.state.calculation != null)
+            keys.press(CalculatorKey.ON)
+        }
         settle(keys.controller)
         assertEquals(CalculatorError.BREAK, keys.state.homeError?.failure?.error)
         keys.press(CalculatorKey.DIGIT_2)

@@ -1033,7 +1033,8 @@ class CalculatorListTest {
         assertEquals("ShadeNorm(0,1,0,0)".length - 1, CalculatorDisplayMemory.cursorPosition())
         CalculatorDisplayMemory.clearCurrent()
         CalculatorDisplayMemory.appendRecalledHistory("Shadeχ²(0,1EE17,1EE17)")
-        press(CalculatorKey.ENTER, CalculatorKey.CLEAR); settle(controller)
+        stoppedBeforeItRuns { press(CalculatorKey.ENTER, CalculatorKey.CLEAR) }
+        settle(controller)
         assertEquals(CalculatorError.BREAK, state.homeError?.failure?.error)
         press(CalculatorKey.DIGIT_1)
         YEqualsMemory.setEquation(1, "X")
@@ -1136,7 +1137,9 @@ class CalculatorListTest {
             down()
             press(CalculatorKey.DIGIT_1, CalculatorKey.SECOND, CalculatorKey.COMMA, CalculatorKey.DIGIT_1, CalculatorKey.DIGIT_7)
         }
-        down(2); press(CalculatorKey.ENTER, CalculatorKey.CLEAR); settle(controller)
+        down(2)
+        stoppedBeforeItRuns { press(CalculatorKey.ENTER, CalculatorKey.CLEAR) }
+        settle(controller)
         assertEquals(CalculatorError.BREAK to 1, state.homeError?.failure?.error to state.drawings.shades.size)
         press(CalculatorKey.DIGIT_1)
         assertEquals(CalculatorView.HOME to "Error", state.view to last().second)
@@ -1906,8 +1909,10 @@ class CalculatorListTest {
             controller.dispatchCommand(CalculatorCommand.QuitToHome)
             CalculatorDisplayMemory.clearCurrent()
             CalculatorDisplayMemory.appendRecalledHistory("⑬16,L3,L4,Y₅")
-            controller.dispatch(CalculatorInputEvent(CalculatorKey.ENTER))
-            controller.dispatch(CalculatorInputEvent(key))
+            stoppedBeforeItRuns {
+                controller.dispatch(CalculatorInputEvent(CalculatorKey.ENTER))
+                controller.dispatch(CalculatorInputEvent(key))
+            }
             settle(controller)
             assertEquals(CalculatorError.BREAK to before, controller.state.homeError?.failure?.error to stored())
             controller.dispatch(CalculatorInputEvent(CalculatorKey.DIGIT_1))
@@ -1959,8 +1964,10 @@ class CalculatorListTest {
         controller.dispatchCommand(CalculatorCommand.QuitToHome)
         val kept = stored()
         CalculatorDisplayMemory.appendRecalledHistory("④L2,L1,Y₂")
-        controller.dispatch(CalculatorInputEvent(CalculatorKey.ENTER))
-        controller.dispatch(CalculatorInputEvent(CalculatorKey.CLEAR))
+        stoppedBeforeItRuns {
+            controller.dispatch(CalculatorInputEvent(CalculatorKey.ENTER))
+            controller.dispatch(CalculatorInputEvent(CalculatorKey.CLEAR))
+        }
         settle(controller)
         assertEquals(CalculatorError.BREAK to kept, controller.state.homeError?.failure?.error to stored())
         controller.dispatch(CalculatorInputEvent(CalculatorKey.DIGIT_1))
