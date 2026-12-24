@@ -2,11 +2,10 @@
 
 Notable changes to MI-84 Calculator.
 
-## 1.0 - 2026-12-21
+## 1.0 - 2026-12-23
 
-Local release candidate for the Block Classic GUI redesign (Minecraft 1.21.1
-Fabric, Java 21, client-only). Retains the 0.3 engine and saved files with these fixes and
-adds v1 UI preferences.
+The Block Classic GUI redesign and a much larger calculator, for Minecraft 1.21.1 Fabric (Java 21,
+client-only). Files saved by 0.3 still work.
 
 ### Added
 
@@ -53,6 +52,7 @@ adds v1 UI preferences.
 - Calculator and badge clicks never drop a carried stack.
 - No card on hover; a header tag replaces the blue focus outline; toolbar clicks keep typing focus.
 - Mode rows wrap; plot inks have high contrast.
+- Loads on Minecraft 1.21.1 only, not on later versions.
 
 ### Fixed
 
@@ -67,7 +67,7 @@ adds v1 UI preferences.
 
 ### Known limitations
 
-- No sequence graphs, F3, statistics tests, programs, apps, linking or `[deferred]` plots.
+- No sequence graphs, statistics tests, programs, apps, linking or `[deferred]` plots.
 - Verified from 1280×720 to 2560×1440 at GUI scales 2–4, not below.
 - Toasts may cover a docked header.
 - Not checked: sound, GPU.

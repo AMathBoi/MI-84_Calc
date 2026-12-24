@@ -2,8 +2,7 @@ The Minecraft Instruments 84: an all-in-one calculator for blocky calculations!
 
 **Version 1.0** targets **Minecraft 1.21.1 Fabric** (Java 21) and is client-side only. It delivers
 the Block Classic GUI and a much larger calculator: matrices, statistics, distributions, parametric and
-polar graphs, CALC and a Numeric Solver. It is not a complete TI-84. This is a local review
-candidate; it has not been published.
+polar graphs, CALC and a Numeric Solver. It is not a complete TI-84.
 
 ## Dependencies
 
@@ -52,7 +51,7 @@ candidate; it has not been published.
 
 ## Screenshots (v1.0)
 
-![MI-84 v1.0 Home view with structured fraction and radical math](docs/images/home-v1.0.png)
+![MI-84 v1.0 Home view with a stacked fraction, a root and a matrix grid](docs/images/home-v1.0.png)
 
 ![MI-84 v1.0 Graph view with dual-curve plot and Trace readout](docs/images/graph-v1.0.png)
 

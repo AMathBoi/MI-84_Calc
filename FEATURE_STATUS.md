@@ -1,6 +1,6 @@
 # MI-84 feature status
 
-Current version 1.0 (local GUI redesign release candidate), Minecraft 1.21.1 Fabric / Java 21.
+Current version 1.0, Minecraft 1.21.1 Fabric / Java 21.
 Version 1.0 provides the Block Classic GUI redesign and the calculator domains below on the 0.3 engine; it does **not** claim full TI-84
 compatibility. Implemented means available in supported views; partial means useful coverage with
 unavailable dependent features. Deferred is not complete. The [button matrix](BUTTON_MATRIX.md) is
