@@ -85,7 +85,7 @@ records the prerequisite subsystem and confirms the visual gate without repeatin
 | RCL | Typed scalars, lists, Y functions, Window/Zoom | Implemented for these: [RCL](recall.md); each later domain adds its own |
 | MEM | Persistence ownership and recovery behavior for each item | Review reporting, confirmation, destructive, archive, and grouping flows separately |
 | OFF/ON | LCD power state distinct from overlay visibility | Review wake, cancellation, header, and inventory reopen behavior |
-| F1/F2/F3/F4 and Alpha fraction template | Approved token/template primitives; matrices for F3 | F1/F2/F4 and the direct Alpha fraction shortcut are implemented; F3 waits for matrix templates |
+| F1/F2/F3/F4 and Alpha fraction template | Approved token/template primitives; matrices for F3 | F1–F4 and the direct Alpha fraction shortcut are implemented |
 | F5 SPECIAL | A specific implemented context such as graph interaction or program editing | Define that context's exact items here, then review it before implementation |
 | Numeric Solver / Alpha Enter SOLVE | Solver domain and screen | [Implemented](numerical-solving.md); SOLVE does nothing elsewhere |
 

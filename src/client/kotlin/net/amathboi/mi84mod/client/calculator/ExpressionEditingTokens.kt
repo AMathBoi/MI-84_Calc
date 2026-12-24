@@ -247,8 +247,8 @@ object ExpressionEditingTokens {
         var start = 0
         arguments.forEachIndexed { index, character ->
             when (character) {
-                '(', '{' -> depth++
-                ')', '}' -> depth--
+                '(', '{', '[' -> depth++
+                ')', '}', ']' -> depth--
                 ',' -> if (depth == 0) {
                     result += arguments.substring(start, index)
                     start = index + 1

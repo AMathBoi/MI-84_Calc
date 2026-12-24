@@ -83,7 +83,7 @@ object YEqualsMemory {
 
     /** The cursor goes to another equation or screen. */
     fun leave() {
-        cursors[selectedIndex] = LineEditor.LINE.away(line).cursor
+        cursors[selectedIndex] = LineEditor.EQUATION.away(line).cursor
     }
 
     fun select(index: Int) {
@@ -94,19 +94,22 @@ object YEqualsMemory {
     /** Selects one equation at [position], or at the start of the token containing it. */
     fun placeCursor(index: Int, position: Int) {
         select(index)
-        cursors[selectedIndex] = LineEditor.LINE.placed(equations[selectedIndex], position)
+        cursors[selectedIndex] = LineEditor.EQUATION.placed(equations[selectedIndex], position)
     }
 
     fun selectPrevious() = select(selectedIndex - 1)
 
     fun selectNext() = select(selectedIndex + 1)
 
-    fun moveCursorLeft() = show(LineEditor.LINE.left(line))
+    fun moveCursorLeft() = show(LineEditor.EQUATION.left(line))
 
-    fun moveCursorRight() = show(LineEditor.LINE.right(line))
+    fun moveCursorRight() = show(LineEditor.EQUATION.right(line))
+
+    /** Up (-1) or Down (1) inside a grid. False where that leaves it. */
+    fun moveCursorVertically(direction: Int): Boolean = LineEditor.EQUATION.beside(line, direction)?.let(::show) != null
 
     /** Calculator-style entry inserts or overwrites at the forward cursor. */
-    fun append(entry: String, insertMode: Boolean = false) = take(LineEditor.LINE.typed(line, entry, insertMode))
+    fun append(entry: String, insertMode: Boolean = false) = take(LineEditor.EQUATION.typed(line, entry, insertMode))
 
     fun appendDigit(digit: Char, insertMode: Boolean = false) {
         require(digit.isDigit())
@@ -114,7 +117,7 @@ object YEqualsMemory {
     }
 
     /** The sign of what is typed next. */
-    fun appendSign(insertMode: Boolean = false) = take(LineEditor.LINE.signed(line, insertMode))
+    fun appendSign(insertMode: Boolean = false) = take(LineEditor.EQUATION.signed(line, insertMode))
 
     private val line: ExpressionEditingTokens.TextEdit
         get() = ExpressionEditingTokens.TextEdit(equations[selectedIndex], cursors[selectedIndex])
@@ -145,16 +148,16 @@ object YEqualsMemory {
         return true
     }
 
-    fun deleteAtCursor() = show(LineEditor.LINE.delete(line))
+    fun deleteAtCursor() = show(LineEditor.EQUATION.delete(line))
 
-    fun backspaceAtCursor() = show(LineEditor.LINE.backspace(line))
+    fun backspaceAtCursor() = show(LineEditor.EQUATION.backspace(line))
 
     fun clearSelected() {
         if (equations[selectedIndex].isEmpty()) {
             if (rowsOf(curve(selectedIndex)).any { equations[it].isNotEmpty() }) return
             return setSettings(selectedIndex, FunctionSettings.default(curve(selectedIndex)))
         }
-        show(LineEditor.LINE.cleared(line))
+        show(LineEditor.EQUATION.cleared(line))
     }
 
     /** Replaces one complete expression, for a TABLE header or a regression. */

@@ -258,7 +258,8 @@ class CalculatorWidget(
         session.controller.state.calculation?.noticeable == true, session.controller.state.solver,
         session.controller.state.pieceCount, session.controller.state.template, session.controller.state.matrixEditor,
         session.controller.state.statisticsForm, session.controller.state.statisticsResults, session.controller.state.distributionForm,
-        session.controller.state.yEquals, GraphCalcController.narration(session.controller.state), session.controller.state.notice
+        session.controller.state.yEquals, GraphCalcController.narration(session.controller.state), session.controller.state.notice,
+        session.controller.state.functionMenu
     )
 
     private fun notifyNarrationIfChanged() {

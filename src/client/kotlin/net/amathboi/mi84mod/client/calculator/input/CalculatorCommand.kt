@@ -157,6 +157,7 @@ object CalculatorKeyBindings {
     private fun alphaCommand(key: CalculatorKey): CalculatorCommand = when (key) {
         CalculatorKey.Y_EQUALS -> CalculatorCommand.OpenFunctionMenu(FunctionMenuTab.FRAC)
         CalculatorKey.WINDOW -> CalculatorCommand.OpenFunctionMenu(FunctionMenuTab.FUNC)
+        CalculatorKey.ZOOM -> CalculatorCommand.OpenFunctionMenu(FunctionMenuTab.MTRX)
         CalculatorKey.TRACE -> CalculatorCommand.OpenFunctionMenu(FunctionMenuTab.YVAR)
         CalculatorKey.VARIABLE -> CalculatorCommand.BeginFractionTemplate
         CalculatorKey.MATH -> CalculatorCommand.InsertVariable(CalculatorVariable.A)

@@ -120,6 +120,7 @@ class CalculatorUiState {
     var factorSelectedIndex = ZoomMemory.selectedDenominatorIndex()
     var compactMenu: CompactMenuState? = null
     var functionMenu: FunctionMenuState? = null
+    val matrixSize = MatrixSizeState()
     var fractionTemplate: FractionTemplateState? = null
     /** While present, the number of pieces is asked over the editor that gets the template. */
     var pieceCount: PieceCountState? = null

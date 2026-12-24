@@ -57,6 +57,12 @@ sealed interface MathDisplayToken {
         override val endExclusive: Int,
         val exponent: String
     ) : MathDisplayToken
+
+    /** A typed matrix. */
+    data class Matrix(override val start: Int, override val endExclusive: Int, val rows: List<List<String>>) : MathDisplayToken
+
+    /** Parentheses around a [content] with a matrix, which are as tall as it. */
+    data class Parentheses(override val start: Int, override val endExclusive: Int, val content: String) : MathDisplayToken
 }
 
 enum class RootFieldOrder {
@@ -142,19 +148,23 @@ object MathDisplayTokens {
 
     /**
      * [continued] says that [expression] follows notation already drawn, such as a root. Without [calculus],
-     * derivatives, integrals and sums are the text they are stored as; without [powers], exponents are.
+     * derivatives, integrals and sums are the text they are stored as; without [powers], exponents are, and without
+     * [grids], typed matrices.
      */
     fun firstIn(
         expression: String,
         continued: Boolean = false,
         calculus: Boolean = false,
-        powers: Boolean = false
+        powers: Boolean = false,
+        grids: Boolean = false
     ): MathDisplayToken? {
         val counting = countingIn(expression, continued, calculus).firstOrNull()
         val power = if (powers) firstPowerIn(expression) else null
+        val hasGrid = grids && MatrixNotation.occursIn(expression)
         expression.indices.forEach { start ->
             if (start == counting?.start) return counting
             if (start == power?.start) return power
+            if (hasGrid) gridAt(expression, start)?.let { return it }
             if (calculus) CalculusNotation.startingAt(expression, start)?.let {
                 return MathDisplayToken.Calculus(start, start + it.length, it, CalculusNotation.parse(it)!!)
             }
@@ -165,6 +175,35 @@ object MathDisplayTokens {
             }
         }
         return null
+    }
+
+    /** The first raised exponent or typed matrix, where these are the only notation. */
+    fun firstSmallIn(expression: String, grids: Boolean): MathDisplayToken? {
+        val power = firstPowerIn(expression)
+        if (!grids || !MatrixNotation.occursIn(expression)) return power
+        return (0 until (power?.start ?: expression.length)).firstNotNullOfOrNull { gridAt(expression, it) } ?: power
+    }
+
+    /** A matrix at [position], or parentheses there with one in them. */
+    private fun gridAt(expression: String, position: Int): MathDisplayToken? {
+        if (expression[position] == '(') {
+            val close = matchingClose(expression, position) ?: return null
+            val content = expression.substring(position + 1, close)
+            return if (MatrixNotation.occursIn(content)) MathDisplayToken.Parentheses(position, close + 1, content) else null
+        }
+        val grid = MatrixNotation.gridAt(expression, position) ?: return null
+        return MathDisplayToken.Matrix(position, grid.endExclusive, grid.rows.map { row -> row.map { expression.substring(it.start, it.end) } })
+    }
+
+    /** The matrix, or the parentheses with one in them, right before [position]. */
+    fun gridEndingAt(expression: String, position: Int): MathDisplayToken? {
+        val start = if (expression.getOrNull(position - 1) == ')') {
+            (0 until position).firstOrNull { expression[it] == '(' && matchingClose(expression, it) == position - 1 }
+                ?.takeIf { open -> expression.getOrNull(open - 1) != '^' && functions.none { expression.startsWith("${it.name}(", open - it.name.length) } }
+        } else {
+            MatrixNotation.endingAt(expression, position)?.start
+        }
+        return start?.let { gridAt(expression, it) }
     }
 
     /** Start of the lowered left operand that holds [cursor], up to and including its nPr/nCr sign. */
@@ -471,7 +510,8 @@ object MathDisplayTokens {
     }
 
     private fun isComplete(token: MathDisplayToken): Boolean = when (token) {
-        is MathDisplayToken.Fraction, is MathDisplayToken.Piecewise, is MathDisplayToken.Calculus, is MathDisplayToken.Power -> true
+        is MathDisplayToken.Fraction, is MathDisplayToken.Piecewise, is MathDisplayToken.Calculus, is MathDisplayToken.Power,
+        is MathDisplayToken.Matrix, is MathDisplayToken.Parentheses -> true
         is MathDisplayToken.Root -> token.complete
         is MathDisplayToken.Combinatoric -> token.complete
     }
@@ -498,8 +538,8 @@ object MathDisplayTokens {
         var depth = 0
         for (index in contentStart until contentEnd) {
             when (expression[index]) {
-                '(' -> depth++
-                ')' -> depth--
+                '(', '[' -> depth++
+                ')', ']' -> depth--
                 ',' -> if (depth == 0) return index
             }
         }
@@ -512,8 +552,8 @@ object MathDisplayTokens {
         var start = 0
         arguments.forEachIndexed { index, character ->
             when (character) {
-                '(', '{' -> depth++
-                ')', '}' -> depth--
+                '(', '{', '[' -> depth++
+                ')', '}', ']' -> depth--
                 ',' -> if (depth == 0) {
                     result += arguments.substring(start, index)
                     start = index + 1

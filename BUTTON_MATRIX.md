@@ -26,7 +26,7 @@ Y=, or Window depending on the active view.
 |---|---|---|---|---|---|---|
 | Y= | Open Y= view | Complete: [functions](docs/reference/graph-views.md#functions), [pairs, polar](docs/reference/parametric-and-polar.md) | STAT PLOT menu | Partial — configuration, Scatter, Line; other types marked `[deferred]` | F1 FRAC function-menu overlay | Complete — templates and [conversions](docs/reference/fractions.md) |
 | Window | Open Window view, with T or θ range | Complete | TBLSET screen | Complete — TABLE SETUP with persistent values and Auto/Ask | F2 FUNC function-menu overlay | Complete — scalar and [calculus](docs/reference/calculus-templates.md) rows |
-| Zoom | Open Zoom view | Complete | FORMAT screen | Complete — no colors or asymptotes | F3 MTRX shortcut menu | Deferred — subsystem and visual review |
+| Zoom | Open Zoom view | Complete | FORMAT screen | Complete — no colors or asymptotes | F3 MTRX function-menu overlay | Complete — [matrix grid](docs/reference/matrices.md#grid-alpha-f3-mtrx), MathPrint only |
 | Trace | Begin trace in Graph | Complete | [CALC](docs/reference/graph-calc.md) menu | Complete | F4 YVAR shortcut menu | Complete — Y1–Y9, Y0, or those of the graph type |
 | Graph | Open Graph view | Complete | TABLE view | Complete — Auto/Ask values, editable Y headers | F5 context-sensitive special menu | Deferred — visual review |
 | 2nd | Toggle one-shot 2nd layer | Complete | Toggle/cancel 2nd | Complete | Switch from Alpha to 2nd | Complete |

@@ -20,6 +20,7 @@ import net.amathboi.mi84mod.client.calculator.GraphNavigationMath
 import net.amathboi.mi84mod.client.calculator.GraphTypeMemory
 import net.amathboi.mi84mod.client.calculator.MathDisplayToken
 import net.amathboi.mi84mod.client.calculator.MathDisplayTokens
+import net.amathboi.mi84mod.client.calculator.MatrixNotation
 import net.amathboi.mi84mod.client.calculator.ModeSettingsMemory
 import net.amathboi.mi84mod.client.calculator.PiecewiseNotation
 import net.amathboi.mi84mod.client.calculator.PowerNotation
@@ -62,6 +63,7 @@ import net.amathboi.mi84mod.client.calculator.ui.PieceCountState
 import net.amathboi.mi84mod.client.calculator.ui.PiecewiseTemplateState
 import net.amathboi.mi84mod.client.calculator.ui.RecallState
 import net.amathboi.mi84mod.client.calculator.ui.ScreenMode
+import net.amathboi.mi84mod.client.calculator.ui.SolverScreen
 import net.amathboi.mi84mod.client.calculator.ui.StatPlotViewState
 import net.amathboi.mi84mod.client.calculator.ui.TableViewState
 import net.amathboi.mi84mod.client.calculator.ui.TemplatePlace
@@ -1030,6 +1032,10 @@ class CalculatorController(
     }
 
     private fun openFunctionMenu(tab: FunctionMenuTab) {
+        if (tab == FunctionMenuTab.MTRX && ScreenSettingsMemory.classic) {
+            state.modifier = ModifierLayer.NORMAL
+            return
+        }
         state.functionMenu?.let { existing ->
             existing.selectTab(tab)
             state.modifier = ModifierLayer.NORMAL
@@ -1038,8 +1044,21 @@ class CalculatorController(
 
         // The overlay covers the screen MATH would paste into, with its open fraction.
         CatalogController.leaveCompactMenu(state)
-        state.functionMenu = FunctionMenuState(tab, CatalogController.origin(state))
+        state.functionMenu = FunctionMenuState(tab, CatalogController.origin(state), state.matrixSize, matrixRefusal())
         leaveGraphAndHistory()
+    }
+
+    /** Why the entry line cannot show a grid, or null where it can or Home takes it. */
+    private fun matrixRefusal(): String? {
+        val origin = CatalogController.origin(state)
+        val solving = state.solver?.takeIf { state.view == CalculatorView.SOLVER }?.screen
+        return when {
+            origin == CatalogOrigin.NO_ENTRY_LINE -> null
+            origin == CatalogOrigin.VARIABLE_FIELD -> "This box takes one letter."
+            state.template?.insidePiecewise == true -> "A piecewise box has no room."
+            state.view == CalculatorView.HOME || state.view == CalculatorView.Y_EQUALS || solving == SolverScreen.EQUATION -> null
+            else -> "Only on Home, Y= and E1, E2."
+        }
     }
 
     private fun openDirectFractionTemplate() {
@@ -1073,7 +1092,15 @@ class CalculatorController(
         state.modifier = ModifierLayer.NORMAL
     }
 
+    private fun chooseMatrixSize(menu: FunctionMenuState) {
+        if (menu.matrixRefusal != null || menu.matrixSize.choose()) return
+        closeFunctionMenu()
+        if (menu.origin == CatalogOrigin.NO_ENTRY_LINE) state.view = CalculatorView.HOME
+        pasteAtEntryLine(MatrixNotation.entry(menu.matrixSize.rows, menu.matrixSize.columns))
+    }
+
     private fun activateFunctionMenuItem(menu: FunctionMenuState) {
+        if (menu.selectedTab == FunctionMenuTab.MTRX) return chooseMatrixSize(menu)
         state.recall?.let { recall ->
             (menu.selectedItem.action as? FunctionMenuAction.InsertToken)?.source?.let {
                 closeFunctionMenu()
@@ -1092,7 +1119,6 @@ class CalculatorController(
                 closeFunctionMenu()
                 beginFractionTemplate(menu.origin, action.mixedNumber)
             }
-            FunctionMenuAction.Unavailable -> Unit
         }
     }
 
@@ -1111,7 +1137,8 @@ class CalculatorController(
     private fun hasRoomFor(template: String): Boolean {
         val (text, cursor) = CatalogController.entryLine(state) ?: return false
         val overwritten = when {
-            state.insertMode || cursor == text.length || PowerNotation.boxAround(text, cursor)?.end == cursor -> 0
+            state.insertMode || cursor == text.length || PowerNotation.boxAround(text, cursor)?.end == cursor ||
+                MatrixNotation.around(text, cursor).any { (_, cell) -> cell.end == cursor } -> 0
             else -> ExpressionEditingTokens.templateStartingAt(text, cursor)?.length ?: 1
         }
         return EntryRoom.takes(state, state.view, template, cursor, overwritten).also { if (!it) EntryCapacity.refuse() }

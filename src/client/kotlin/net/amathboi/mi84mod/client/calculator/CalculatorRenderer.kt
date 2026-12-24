@@ -23,6 +23,7 @@ import net.amathboi.mi84mod.client.calculator.ui.FieldRows
 import net.amathboi.mi84mod.client.calculator.ui.FractionTemplateState
 import net.amathboi.mi84mod.client.calculator.ui.FunctionMenuAction
 import net.amathboi.mi84mod.client.calculator.ui.FunctionMenuDefinitions
+import net.amathboi.mi84mod.client.calculator.ui.FunctionMenuState
 import net.amathboi.mi84mod.client.calculator.ui.FunctionMenuTab
 import net.amathboi.mi84mod.client.calculator.ui.HomeErrorOption
 import net.amathboi.mi84mod.client.calculator.ui.HomeErrorState
@@ -30,6 +31,7 @@ import net.amathboi.mi84mod.client.calculator.ui.LcdPlotInk
 import net.amathboi.mi84mod.client.calculator.ui.LinePan
 import net.amathboi.mi84mod.client.calculator.ui.ListAnswerLines
 import net.amathboi.mi84mod.client.calculator.ui.LcdArea
+import net.amathboi.mi84mod.client.calculator.ui.MatrixSizeState
 import net.amathboi.mi84mod.client.calculator.ui.ModeRowLayout
 import net.amathboi.mi84mod.client.calculator.ui.PieceCountState
 import net.amathboi.mi84mod.client.calculator.ui.PiecewiseTemplateState
@@ -195,6 +197,8 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         val bottom: Int
     )
     private data class CalculusPart(val text: String, val left: Int, val top: Int, val missing: Boolean = false)
+    /** Where the cells of a typed matrix go. Columns start at the left edge, rows and [top] count from the line that the matrix is centered on. */
+    private class GridLayout(val columnLefts: List<Int>, val columnWidths: List<Int>, val rowLines: List<Int>, val top: Int, val height: Int, val width: Int)
     private val linePan = LinePan(LINE_MARK_WIDTH)
     /** The same for the lines of a wrapped entry that is taller than its place. */
     private val entryLines = LinePan(0)
@@ -216,6 +220,9 @@ class CalculatorRenderer(private val controller: CalculatorController) {
     private val calculusLayouts = HashMap<Triple<String, Int, LcdTypeScale>, CalculusLayout>()
     /** Whether exponents are raised in MathPrint. The plain rows of TBLSET and of an asked X show `2^3` as it is typed. */
     private var raisesPowers = true
+    /** Whether a typed matrix is a grid in MathPrint. Rows of fixed height show it as it is typed. */
+    private var grids = false
+    private val gridLayouts = HashMap<List<Any?>, GridLayout>()
     private val boxedTexts = HashMap<ExpressionEditingTokens.TextEdit, ExpressionEditingTokens.TextEdit>()
     private var type = COMPACT_TYPE
     /** Where a view that can be in one half of the LCD draws now. */
@@ -254,6 +261,8 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         raisesPowers = true
         calculusRoom = null
         calculusLayouts.clear()
+        gridLayouts.clear()
+        grids = false
         type = COMPACT_TYPE
         renderModeIndicator(guiGraphics)
         val scaleX = width.toFloat() / TEXTURE_WIDTH
@@ -376,6 +385,7 @@ class CalculatorRenderer(private val controller: CalculatorController) {
 
     private fun renderView(guiGraphics: GuiGraphics, view: CalculatorView) {
         raisesPowers = true
+        grids = false
         when (view) {
             CalculatorView.HOME ->
                 state.homeError?.let { renderHomeError(guiGraphics, it) } ?: renderDisplay(guiGraphics)
@@ -620,6 +630,7 @@ class CalculatorRenderer(private val controller: CalculatorController) {
      */
     private fun renderDisplay(guiGraphics: GuiGraphics) {
         type = HOME_TYPE
+        grids = true
         val scaleX = width.toFloat() / TEXTURE_WIDTH
         val left = (x + (DISPLAY_LEFT + DISPLAY_PADDING) * scaleX).toInt()
         val right = (x + (DISPLAY_RIGHT - DISPLAY_PADDING) * scaleX).toInt()
@@ -655,9 +666,11 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         useRoom(entryRoom, wraps = true)
         val shownEntry = if (homeTemplate == null) currentEntry else withOpenFraction(currentEntry, CalculatorDisplayMemory.cursorPosition())
         val entryAscent = -mathExpressionTopOffset(shownEntry)
-        val entryHeight =
+        val wholeHeight =
             if (wrapped != null) shownLines * type.lineHeight
             else entryAscent + maxOf(type.lineHeight, mathExpressionBottomOffset(shownEntry) + 1)
+        // Only a matrix can be taller than the glass. It then moves up and down with its cursor.
+        val entryHeight = if (hasGrid(shownEntry)) wholeHeight.coerceAtMost(bottom - top) else wholeHeight
         useRoom(right - left, wraps = true)
         // Hide the oldest visible entries that no longer fit above the live entry (0.3 behavior).
         val room = bottom - top - entryHeight
@@ -688,7 +701,15 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         fun drawInput(entry: CalculatorDisplayMemory.SubmittedEntry, entryIndex: Int, space: Int = Int.MAX_VALUE) {
             val selected = selectedLine?.entryIndex == entryIndex && !selectedLine.isResult
             if (!ScreenSettingsMemory.classic) {
-                if (selected || inputHeight(entry.input) <= space) {
+                val whole = inputHeight(entry.input)
+                if (whole > space && inHistoryRoom(entry.input) { hasGrid(entry.input) }) {
+                    // The rows of a matrix over the edge are left out, down to the last ones.
+                    if (space < type.lineHeight) return
+                    CalculatorClip.push(guiGraphics, left - 2, rowTop, right + 1, rowTop + space)
+                    drawHistoryInput(guiGraphics, entry.input, selected, left, right, rowTop + space - whole)
+                    CalculatorClip.pop(guiGraphics)
+                    rowTop += space
+                } else if (selected || whole <= space) {
                     rowTop += drawHistoryInput(guiGraphics, entry.input, selected, left, right, rowTop)
                 }
                 return
@@ -735,7 +756,7 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         } else if (cut != null) {
             val space = roomLeft - resultHeight(cut, counted, room)
             // Over a longer entry there may be no place for it.
-            if (space >= 0 || submitted.isEmpty() && shownLines == 1) {
+            if (space >= 0 || submitted.isEmpty() && shownLines == 1 && !hasGrid(currentEntry)) {
                 drawInput(cut, counted, space.coerceAtLeast(0))
                 drawResult(cut, counted)
             }
@@ -758,10 +779,32 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         // The live entry starts at the left edge and pans left to keep its cursor on the glass.
         useRoom(entryRoom, wraps = true)
         val cursor = CalculatorDisplayMemory.cursorPosition().coerceIn(0, currentEntry.length)
+        val (cursorTop, cursorBottom) = if (entryHeight == wholeHeight) 0 to 0 else cursorRows(currentEntry, cursor)
+        val above = entryLines.follow(CalculatorView.HOME, entryAscent + cursorTop, entryAscent + cursorBottom, wholeHeight, entryHeight)
+        if (entryHeight < wholeHeight) CalculatorClip.push(guiGraphics, left - 2, rowTop, right + 1, rowTop + entryHeight)
         renderEditedLine(
-            guiGraphics, currentEntry, cursor, left, right, rowTop + entryAscent, CalculatorView.HOME,
+            guiGraphics, currentEntry, cursor, left, right, rowTop + entryAscent - above, CalculatorView.HOME,
             showsCursor = state.historyNavigationPosition == 0
         )
+        if (entryHeight == wholeHeight) return
+        if (above > 0) drawLineArrow(guiGraphics, right, rowTop + 2, -1)
+        if (above + entryHeight < wholeHeight) drawLineArrow(guiGraphics, right, rowTop + entryHeight - 4, 1)
+        CalculatorClip.pop(guiGraphics)
+    }
+
+    /** From where to where the cursor of an edited line reaches, or its open fraction, counted from the line. */
+    private fun cursorRows(text: String, cursor: Int): Pair<Int, Int> {
+        val fraction = state.fractionTemplate ?: return atCursor(text, cursor) { shown, at, _, line ->
+            editorCursorBounds(shown, at, 0, line).let { it.topOffset - 1 to it.bottomOffset + 1 }
+        }
+        return atCursor(withOpenFraction(text, cursor), fraction.replacementStart ?: cursor) { _, _, _, line ->
+            line + mathExpressionTopOffset(OPEN_FRACTION) to line + mathExpressionBottomOffset(OPEN_FRACTION)
+        }
+    }
+
+    /** A small arrow at the right edge that points up (-1) or down (1), where a line goes on. */
+    private fun drawLineArrow(guiGraphics: GuiGraphics, right: Int, widest: Int, step: Int) = repeat(2) { row ->
+        guiGraphics.fill(right - 3 + row, widest + row * step, right - row, widest + row * step + 1, DISPLAY_TEXT_COLOR)
     }
 
     /** An entry in Classic with the place of its cursor, which may be on a line of its own. */
@@ -833,11 +876,8 @@ class CalculatorRenderer(private val controller: CalculatorController) {
     private fun drawWrapped(guiGraphics: GuiGraphics, lines: List<String>, first: Int, shown: Int, left: Int, right: Int, top: Int) {
         lines.subList(first, first + shown).forEachIndexed { row, line -> drawDisplayText(guiGraphics, line, left, top + row * type.lineHeight) }
         if (shown == 0) return
-        fun arrow(widest: Int, step: Int) = repeat(2) { row ->
-            guiGraphics.fill(right - 3 + row, widest + row * step, right - row, widest + row * step + 1, DISPLAY_TEXT_COLOR)
-        }
-        if (first > 0) arrow(top + 2, -1)
-        if (first + shown < lines.size) arrow(top + (shown - 1) * type.lineHeight + type.base.capHeight - 3, 1)
+        if (first > 0) drawLineArrow(guiGraphics, right, top + 2, -1)
+        if (first + shown < lines.size) drawLineArrow(guiGraphics, right, top + (shown - 1) * type.lineHeight + type.base.capHeight - 3, 1)
     }
 
     /** The cursor in text that Classic shows for [entry]; in an open fraction it is inverted. */
@@ -960,11 +1000,14 @@ class CalculatorRenderer(private val controller: CalculatorController) {
     ): CalculatorMatrixRenderer.ResultLayout? {
         if (!MatrixResultText.isMatrix(entry.result)) return null
         val selected = CalculatorDisplayMemory.historyLineFromNewest(state.historyNavigationPosition)
-        val left = room - HOME_DIVIDER_BAND - inputShare(entry.input, room)
-        return matrixRenderer.layOut(
+        fun layOut(height: Int) = matrixRenderer.layOut(
             entry.result, state.matrixResultCell.takeIf { selected?.entryIndex == entryIndex && selected.isResult },
-            width, left, typography
+            width, height, typography
         )
+        val left = room - HOME_DIVIDER_BAND
+        val beside = layOut(left - inputShare(entry.input, room))
+        // A tall matrix in the input gives way to an answer that is not shown whole beside it.
+        return if (beside.summary == null || !hasGrid(entry.input)) beside else layOut(left)
     }
 
     /** Only the LCD text of a list that is too tall for the [room] that its input leaves is shortened. */
@@ -1041,6 +1084,7 @@ class CalculatorRenderer(private val controller: CalculatorController) {
      * the notation, and the list then starts as far down as the selected equation needs to be seen.
      */
     private fun renderYEqualsDisplay(guiGraphics: GuiGraphics) {
+        grids = true
         val scaleX = width.toFloat() / TEXTURE_WIDTH
         val left = (x + (DISPLAY_LEFT + DISPLAY_PADDING) * scaleX).toInt()
         val right = (x + (DISPLAY_RIGHT - DISPLAY_PADDING) * scaleX).toInt()
@@ -1095,7 +1139,7 @@ class CalculatorRenderer(private val controller: CalculatorController) {
 
     /** A field takes one line, or as much as its fraction or its exponent needs to stay clear of the rows beside it. */
     private fun fieldHeight(text: String): Int =
-        if (!ScreenSettingsMemory.classic && (FRACTION_NAMES.any(text::contains) || raisesIn(text))) rowHeight(text) else DISPLAY_LINE_HEIGHT
+        if (!ScreenSettingsMemory.classic && (FRACTION_NAMES.any(text::contains) || raisesIn(text) || hasGrid(text))) rowHeight(text) else DISPLAY_LINE_HEIGHT
 
     /** How far exponents make [text] reach over its line, which has no room for more in a row of fixed height. */
     private fun raisedOver(text: String): Int = if (raisesIn(text)) -mathExpressionTopOffset(text) else 0
@@ -1228,12 +1272,15 @@ class CalculatorRenderer(private val controller: CalculatorController) {
             val room = templateRoom(field.text, right - boxLeft - 5)
             useCalculusRoom(room)
             val shownText = if (index == solver.side) editedField(field.text, field.cursor) else field.text
+            // A matrix with more rows than the box has room for is shown as it is typed.
+            grids = true
+            grids = mathExpressionBottomOffset(shownText) - mathExpressionTopOffset(shownText) <= boxBottom - boxTop - 2
             val topOffset = mathExpressionTopOffset(shownText)
             val fieldHeight = mathExpressionBottomOffset(shownText) - topOffset
             if (fieldHeight > boxBottom - boxTop - 2) useFixedRow(field.text, right - boxLeft - 5)
             val textTop = boxTop + (boxBottom - boxTop - type.base.capHeight) / 2
             val lineY =
-                if (calculusStacked && CalculusNotation.occursIn(field.text) || raisesIn(field.text)) boxTop + (boxBottom - boxTop - fieldHeight) / 2 - topOffset
+                if (calculusStacked && CalculusNotation.occursIn(field.text) || raisesIn(field.text) || hasGrid(field.text)) boxTop + (boxBottom - boxTop - fieldHeight) / 2 - topOffset
                 else textTop
             drawDisplayText(guiGraphics, "E${index + 1}:", left, textTop)
             CalculatorClip.push(guiGraphics, boxLeft + 2, boxTop + 1, right - 2, boxBottom - 1)
@@ -1244,6 +1291,7 @@ class CalculatorRenderer(private val controller: CalculatorController) {
             }
             CalculatorClip.pop(guiGraphics)
         }
+        grids = false
     }
 
     private fun renderSolverValues(
@@ -1321,14 +1369,16 @@ class CalculatorRenderer(private val controller: CalculatorController) {
      */
     private fun renderEditedLine(
         guiGraphics: GuiGraphics,
-        text: String,
-        cursor: Int,
+        entry: String,
+        entryCursor: Int,
         left: Int,
         right: Int,
         lineY: Int,
         line: Any = Triple(state.template ?: state.view, left, lineY),
         showsCursor: Boolean = true
     ) {
+        val edited = ExpressionEditingTokens.TextEdit(entry, entryCursor)
+        val (text, cursor) = if (state.fractionTemplate == null) withCursorRoom(edited) else edited
         val template = state.fractionTemplate
         val gap = LcdText.trailingGap(typography)
         val cell = LcdText.inkWidth("0", type.base, typography)
@@ -1367,12 +1417,35 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         inPannedLine(guiGraphics, offset, lineWidth, left, right, lineY) { drawMathExpression(guiGraphics, shown, left - offset, lineY) }
     }
 
+    /** An edited [line] with blanks for the cursor at the end of a cell, so that its column has room for it. */
+    private fun withCursorRoom(line: ExpressionEditingTokens.TextEdit): ExpressionEditingTokens.TextEdit {
+        if (!showsGrids) return line
+        val shown = lcdText(line)
+        val cell = MatrixNotation.around(shown.text, shown.cursor).lastOrNull()?.second?.takeIf { it.start < it.end } ?: return line
+        // The end of an exponent or a root there counts too, where the cursor reaches over the cell.
+        if (shown.cursor < cell.end) {
+            if (shown.text.substring(shown.cursor, cell.end).any { it != ')' }) return line
+            val content = shown.text.substring(cell.start, cell.end)
+            val cursorEnd = atCursor(content, shown.cursor - cell.start) { text, at, left, row ->
+                editorCursorBounds(text, at, left, row).let { it.left + it.width }
+            }
+            if (cursorEnd <= gridCellWidth(content)) return line
+        }
+        val blank = LcdText.width(" ", type.base, typography).coerceAtLeast(1)
+        val blanks = " ".repeat((LcdText.width("0", type.base, typography) + blank - 1) / blank)
+        return ExpressionEditingTokens.TextEdit(StringBuilder(shown.text).insert(cell.end, blanks).toString(), shown.cursor)
+    }
+
     /** The edited [text] with [OPEN_FRACTION] where the boxes of the open one are drawn. */
     private fun withOpenFraction(text: String, cursor: Int): String {
         val template = state.fractionTemplate ?: return text
         if (ScreenSettingsMemory.classic) return text
         val start = template.replacementStart ?: cursor
-        return text.replaceRange(start, start + (template.originalToken?.length ?: 0), OPEN_FRACTION)
+        // In a cell the character that the fraction replaces, such as the 0 of a new grid, no longer shows.
+        val typedOver = template.originalToken == null && !state.insertMode && showsGrids && MatrixNotation.around(text, start).isNotEmpty()
+        val replaced = template.originalToken?.length
+            ?: if (typedOver) LineEditor.HOME.replacedLength(ExpressionEditingTokens.TextEdit(text, start), OPEN_FRACTION) else 0
+        return text.replaceRange(start, start + replaced, OPEN_FRACTION)
     }
 
     /** The start of a line that is not edited, with an arrow if there is more. */
@@ -1880,13 +1953,16 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         val bottom = zoomDisplayBottom()
         val tabLineY = bottom - DISPLAY_LINE_HEIGHT
         val menuBottom = tabLineY - 1
-        val displayedRows =
-            if (menu.selectedTab == FunctionMenuTab.YVAR) FunctionMenuDefinitions.columnRows() else menu.items.size
+        val displayedRows = when (menu.selectedTab) {
+            FunctionMenuTab.YVAR -> FunctionMenuDefinitions.columnRows()
+            FunctionMenuTab.MTRX -> if (menu.matrixRefusal == null) MatrixSizeState.OK + 1 else 2
+            else -> menu.items.size
+        }
         val menuTop =
-            (menuBottom - displayedRows * FUNCTION_MENU_LINE_HEIGHT - 2).coerceAtLeast(top)
+            (menuBottom - displayedRows * FUNCTION_MENU_LINE_HEIGHT - if (menu.selectedTab == FunctionMenuTab.MTRX) 4 else 2).coerceAtLeast(top)
 
-        if (menuTop == top) {
-            // A full-height menu also hides the underlying view's ink between it and the status strip.
+        if (menuTop - top < 2 * DISPLAY_LINE_HEIGHT) {
+            // A menu of almost the full height also hides the underlying view's ink between it and the status strip.
             guiGraphics.fill(
                 (x + DISPLAY_LEFT * scaleX).toInt(),
                 (y + (DISPLAY_TOP - SOURCE_PER_GUI) * scaleY).toInt(),
@@ -1904,11 +1980,11 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         menu.items.forEachIndexed { index, item ->
             val refused = state.recall == null && menu.refuses(item)
             val need = (item.action as? FunctionMenuAction.InsertToken)?.need
-            val usable = item.available && !refused && (state.recall == null || item.recallable)
+            val usable = !refused && (state.recall == null || item.recallable)
             val hotkey = item.hotkey.takeIf(String::isNotEmpty)?.let { "$it: " }.orEmpty()
             val twoColumnYVar = menu.selectedTab == FunctionMenuTab.YVAR
             // Half-width YVAR rows have no room for a reason and are only dimmed.
-            val suffix = if (twoColumnYVar) "" else menuRowSuffix(item.available, refused, need)
+            val suffix = if (twoColumnYVar) "" else menuRowSuffix(available = true, refused, need)
             val rowText = "$hotkey${item.label}$suffix"
             val column = if (twoColumnYVar && index >= displayedRows) 1 else 0
             val row = if (twoColumnYVar) index % displayedRows else index
@@ -1941,9 +2017,11 @@ class CalculatorRenderer(private val controller: CalculatorController) {
             }
         }
 
+        if (menu.selectedTab == FunctionMenuTab.MTRX) renderMatrixSize(guiGraphics, menu, left + 3, menuTop + 3)
+
         guiGraphics.fill(left, tabLineY - 1, right, bottom, DISPLAY_MENU_BACKGROUND_COLOR)
         var tabLeft = left
-        FunctionMenuTab.entries.forEach { tab ->
+        menu.tabs.forEach { tab ->
             drawZoomTab(
                 guiGraphics,
                 tab.label,
@@ -1953,6 +2031,34 @@ class CalculatorRenderer(private val controller: CalculatorController) {
             )
             tabLeft += measureDisplayText("${tab.label}  ")
         }
+    }
+
+    /** The numbers of rows and columns that F3 asks for. The chosen ones are inverted, and a wider frame is the cursor. */
+    private fun renderMatrixSize(guiGraphics: GuiGraphics, menu: FunctionMenuState, left: Int, top: Int) {
+        menu.matrixRefusal?.let { reason ->
+            drawDisplayText(guiGraphics, "No matrix grid here.", left, top, DISPLAY_DISABLED_TEXT_COLOR)
+            return drawDisplayText(guiGraphics, reason, left, top + FUNCTION_MENU_LINE_HEIGHT, DISPLAY_DISABLED_TEXT_COLOR)
+        }
+        val size = menu.matrixSize
+        val columnLeft = left + measureDisplayText("Row  ")
+        fun choice(text: String, choiceLeft: Int, lineY: Int, chosen: Boolean, atCursor: Boolean) {
+            val right = choiceLeft + LcdText.inkWidth(text, type.base, typography)
+            val (rowTop, rowBottom) = lineY - 1 to lineY + type.base.capHeight + 1
+            if (atCursor) {
+                guiGraphics.fill(choiceLeft - 3, rowTop, right + 3, rowBottom, MODE_SELECTION_COLOR)
+                guiGraphics.fill(choiceLeft - 2, rowTop + 1, right + 2, rowBottom - 1, DISPLAY_MENU_BACKGROUND_COLOR)
+            }
+            if (chosen) guiGraphics.fill(choiceLeft - 1, rowTop, right + 1, rowBottom, MODE_SELECTION_COLOR)
+            drawDisplayText(guiGraphics, text, choiceLeft, lineY, if (chosen) DISPLAY_INVERTED_TEXT_COLOR else DISPLAY_TEXT_COLOR)
+        }
+        drawDisplayText(guiGraphics, "Row", left, top)
+        drawDisplayText(guiGraphics, "Col", columnLeft, top)
+        for (number in 1..MatrixNotation.LARGEST) {
+            val lineY = top + number * FUNCTION_MENU_LINE_HEIGHT
+            choice("$number", left + 5, lineY, size.rows == number, !size.inColumns && size.number == number)
+            choice("$number", columnLeft + 5, lineY, size.columns == number, size.inColumns && size.number == number)
+        }
+        choice("OK", left + 2, top + MatrixSizeState.OK * FUNCTION_MENU_LINE_HEIGHT, chosen = false, atCursor = size.onOk)
     }
 
     /** The popup that asks for the number of pieces, over the view that gets the template. */
@@ -2072,7 +2178,8 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         var shown = ""
         var position = 0
         while (position < text.length) {
-            val unit = ExpressionEditingTokens.templateStartingAt(text, position, calculus = calculusRoom != null)
+            val unit = (if (showsGrids) MatrixNotation.gridAt(text, position) else null)?.let { text.substring(position, it.endExclusive) }
+                ?: ExpressionEditingTokens.templateStartingAt(text, position, calculus = calculusRoom != null)
                 ?: raisedAt(text, position)
                 ?: text[position].toString()
             if (measureMathExpression("$shown$unit...") - gap > available) break
@@ -2130,9 +2237,13 @@ class CalculatorRenderer(private val controller: CalculatorController) {
     /** The first notation of [text], which Classic shows as text on one line. */
     private fun firstToken(text: String, continued: Boolean = false): MathDisplayToken? = when {
         ScreenSettingsMemory.classic -> null
-        type.oneLine -> MathDisplayTokens.firstPowerIn(text)
-        else -> MathDisplayTokens.firstIn(text, continued, calculus = calculusRoom != null, powers = raisesPowers)
+        type.oneLine -> MathDisplayTokens.firstSmallIn(text, grids)
+        else -> MathDisplayTokens.firstIn(text, continued, calculus = calculusRoom != null, powers = raisesPowers, grids = grids)
     }
+
+    private val showsGrids get() = grids && !ScreenSettingsMemory.classic
+
+    private fun hasGrid(text: String): Boolean = showsGrids && MatrixNotation.occursIn(text)
 
     private val boxesPowers get() = raisesPowers && !ScreenSettingsMemory.classic
 
@@ -2196,10 +2307,24 @@ class CalculatorRenderer(private val controller: CalculatorController) {
     private fun <T> atCursor(text: String, cursor: Int, left: Int = 0, line: Int = 0, use: (String, Int, Int, Int) -> T): T {
         val (shown, at) = lcdText(ExpressionEditingTokens.TextEdit(text, cursor))
         val box = if (boxesPowers) PowerNotation.outerBox(shown, at) else null
+        val place = if (showsGrids) MatrixNotation.around(shown, at).firstOrNull() else null
+        if (place != null && (box == null || place.first.start < box.open)) {
+            val (grid, cell) = place
+            val field = cursorField(shown, grid.start)
+            val gridLeft = left + measureMathCursor(shown, grid.start)
+            val inCell = {
+                val layout = gridLayout(grid.rows.map { row -> row.map { shown.substring(it.start, it.end) } })
+                val row = grid.rows.indexOfFirst { cell in it }
+                val content = shown.substring(cell.start, cell.end)
+                val cellLeft = layout.cellLeft(grid.rows[row].indexOf(cell), gridCellWidth(content))
+                atCursor(content, at - cell.start, gridLeft + cellLeft, line + fieldTop(field) + layout.rowLines[row], use)
+            }
+            return if (field == null) inCell() else inPart(inCell)
+        }
         if (box == null) return use(shown, at, left + measureMathCursor(shown, at), line)
         val power = box.open - 1
         val field = cursorField(shown, power)
-        val baseLine = line + fieldTop(field)
+        val baseLine = line + fieldTop(field) + (if (showsGrids) MathDisplayTokens.gridEndingAt(shown, power)?.let(::baseTop) else null).let { it ?: 0 }
         val exponent = shown.substring(box.start, box.end)
         val powerLeft = left + measureMathCursor(shown, power)
         return inTemplate((if (field == null) type else type.parts).power, calculusRoom = null) {
@@ -2239,7 +2364,11 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         condition.replace(LOGIC_WORDS) { " ${it.value.trim()} " }
 
     /** A template inside a template is only named, so nothing grows without bound. */
-    private fun <T> inPiecewise(draw: () -> T): T = inTemplate(COMPACT_TYPE, calculusRoom = null, draw)
+    private fun <T> inPiecewise(draw: () -> T): T {
+        val outerGrids = grids
+        grids = false
+        return inTemplate(COMPACT_TYPE, calculusRoom = null, draw).also { grids = outerGrids }
+    }
 
     /** Inside a template, a piecewise one is only named, and calculus is notation only with a [calculusRoom]. */
     private fun <T> inTemplate(type: LcdTypeScale, calculusRoom: Int?, draw: () -> T): T {
@@ -2295,6 +2424,63 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         val room = calculusRoom?.takeIf { calculusStacked } ?: return null
         if (token.call.precision != null) return null
         return calculusLayouts.getOrPut(Triple(token.text, room, type)) { layCalculusOut(token.call, room) }
+    }
+
+    private fun gridCellWidth(text: String): Int =
+        if (text.isEmpty()) LcdText.inkWidth("0", type.base, typography) else measureMathExpression(text) - LcdText.trailingGap(typography)
+
+    /** Cells in the type of the line around them, each column as wide and each row as tall as it needs. */
+    private fun gridLayout(rows: List<List<String>>): GridLayout = gridLayouts.getOrPut(listOf(rows, type, calculusRoom, piecewiseRoom)) {
+        val capHeight = type.base.capHeight
+        val widths = rows[0].indices.map { column -> rows.maxOf { gridCellWidth(it[column]) }.coerceAtLeast(LcdText.inkWidth("0", type.base, typography)) }
+        val lefts = widths.runningFold(CalculatorMatrixRenderer.BRACKET_WIDTH) { left, width -> left + width + CalculatorMatrixRenderer.CELL_GAP }
+        var next = 1
+        val lines = rows.map { row ->
+            val line = next - row.minOf { minOf(0, mathExpressionTopOffset(it)) }
+            next = line + row.maxOf { maxOf(capHeight, mathExpressionBottomOffset(it)) } + CalculatorMatrixRenderer.lineHeight(type.base) - capHeight
+            line
+        }
+        val top = (capHeight - next + 1) / 2
+        GridLayout(
+            lefts.dropLast(1), widths, lines.map { it + top }, top, next,
+            lefts.last() - CalculatorMatrixRenderer.CELL_GAP + CalculatorMatrixRenderer.BRACKET_WIDTH + LcdText.trailingGap(typography)
+        )
+    }
+
+    /** A cell is in the middle of its column. */
+    private fun GridLayout.cellLeft(column: Int, cellWidth: Int): Int = columnLefts[column] + (columnWidths[column] - cellWidth) / 2
+
+    private fun drawGrid(guiGraphics: GuiGraphics, token: MathDisplayToken.Matrix, left: Int, lineY: Int): Int {
+        val layout = gridLayout(token.rows)
+        val right = left + layout.width - LcdText.trailingGap(typography)
+        matrixRenderer.renderBracket(guiGraphics, left, left + 1, lineY + layout.top, layout.height)
+        matrixRenderer.renderBracket(guiGraphics, right - 1, right - 2, lineY + layout.top, layout.height)
+        token.rows.forEachIndexed { row, cells ->
+            cells.forEachIndexed { column, cell ->
+                val cellLeft = left + layout.cellLeft(column, gridCellWidth(cell))
+                val cellY = lineY + layout.rowLines[row]
+                if (cell.isEmpty()) drawDottedBox(guiGraphics, cellLeft, cellY, cellLeft + gridCellWidth(cell), cellY + type.base.capHeight)
+                else drawMathExpression(guiGraphics, cell, cellLeft, cellY)
+            }
+        }
+        return layout.width
+    }
+
+    /** Parentheses as wide as in a line of text, around everything that is between them. */
+    private fun drawTallParentheses(guiGraphics: GuiGraphics, token: MathDisplayToken.Parentheses, left: Int, lineY: Int): Int {
+        val contentLeft = left + measureDisplayText("(")
+        val right = contentLeft + drawMathExpression(guiGraphics, token.content, contentLeft, lineY)
+        val top = mathExpressionTopOffset(token.content)
+        val bottom = mathExpressionBottomOffset(token.content)
+        CalculusSigns.drawParentheses(guiGraphics, left, right, lineY + top, bottom - top, DISPLAY_TEXT_COLOR)
+        return right + measureDisplayText(")") - left
+    }
+
+    /** How far a matrix, or the parentheses around one, reach over the line. A power of it is raised as far. */
+    private fun baseTop(token: MathDisplayToken): Int = when (token) {
+        is MathDisplayToken.Matrix -> gridLayout(token.rows).top
+        is MathDisplayToken.Parentheses -> mathExpressionTopOffset(token.content)
+        else -> 0
     }
 
     /** Uses a call as the text it is stored as, as much of it as fits. */
@@ -2500,6 +2686,7 @@ class CalculatorRenderer(private val controller: CalculatorController) {
             val shown = if (box == template.selectedBox) withOpenFraction(text, template.fields[template.boxes.indexOf(box)].cursor) else text
             return mathExpressionTopOffset(shown) to mathExpressionBottomOffset(shown)
         }
+        grids = !template.insidePiecewise
         val extents = rows.map { row ->
             val sizes = row.map(::extent)
             // d over dX is higher than a line of text.
@@ -2542,6 +2729,7 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         }
         CalculatorClip.pop(guiGraphics)
         calculusRoom = null
+        grids = false
     }
 
     private fun templateTitle(template: BoxTemplateState): String =
@@ -2649,6 +2837,7 @@ class CalculatorRenderer(private val controller: CalculatorController) {
     /** Box [index] of an open fraction as it is drawn, with its cursor. */
     private fun openPart(template: FractionTemplateState, index: Int): ExpressionEditingTokens.TextEdit {
         val field = ExpressionEditingTokens.TextEdit(listReferenceDisplayText(template.field(index)), template.cursor(index))
+            .let { if (index == template.selectedFieldIndex) withCursorRoom(it) else it }
         val (text, cursor) = if (boxesPowers) PowerNotation.boxed(field) else field
         return ExpressionEditingTokens.TextEdit(partText(text), ClassicNotation.text(text, cursor).length)
     }
@@ -2683,7 +2872,7 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         }
         val numerator = if (template.mixedNumber) 1 else 0
         val partsWidth = openPartsWidth(template)
-        field(numerator, lineY + type.numeratorTop, partsWidth)
+        field(numerator, lineY + numeratorLine(template.field(numerator)), partsWidth)
         drawFractionBar(guiGraphics, fractionLeft, lineY, partsWidth)
         field(numerator + 1, lineY + denominatorLine(template.field(numerator + 1)), partsWidth)
     }
@@ -2714,10 +2903,12 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         text: String,
         left: Int,
         lineY: Int,
-        continued: Boolean = false
+        continued: Boolean = false,
+        /** How far what [text] continues reaches over the line. */
+        baseTop: Int = 0
     ): Int {
         val displayText = lcdText(text)
-        if (displayText != text) return drawMathExpression(guiGraphics, displayText, left, lineY, continued)
+        if (displayText != text) return drawMathExpression(guiGraphics, displayText, left, lineY, continued, baseTop)
         val token = firstToken(text, continued)
         if (token == null) {
             val displayText = oneLine(text)
@@ -2732,7 +2923,9 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         drawLeft += measureDisplayText(displayPrefix)
 
         drawLeft += when (token) {
-            is MathDisplayToken.Power -> drawPower(guiGraphics, token.exponent, drawLeft, lineY)
+            is MathDisplayToken.Power -> drawPower(guiGraphics, token.exponent, drawLeft, lineY + if (token.start == 0) baseTop else 0)
+            is MathDisplayToken.Matrix -> drawGrid(guiGraphics, token, drawLeft, lineY)
+            is MathDisplayToken.Parentheses -> drawTallParentheses(guiGraphics, token, drawLeft, lineY)
             is MathDisplayToken.Fraction -> if (token.numerator == OPEN_PART) {
                 state.fractionTemplate?.let { renderFractionTemplateEditor(guiGraphics, it, drawLeft, lineY) }
                 measureMathToken(token)
@@ -2762,7 +2955,7 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         }
 
         val suffix = text.substring(token.endExclusive)
-        drawLeft += drawMathExpression(guiGraphics, suffix, drawLeft, lineY, continued = true)
+        drawLeft += drawMathExpression(guiGraphics, suffix, drawLeft, lineY, continued = true, baseTop(token))
         return drawLeft - left
     }
 
@@ -2778,12 +2971,13 @@ class CalculatorRenderer(private val controller: CalculatorController) {
     }
 
     /** Returns the highest ascent (negative offset from the row top) of any nonlinear token. */
-    private fun mathExpressionTopOffset(text: String): Int {
+    private fun mathExpressionTopOffset(text: String, baseTop: Int = 0): Int {
         val displayText = lcdText(text)
-        if (displayText != text) return mathExpressionTopOffset(displayText)
+        if (displayText != text) return mathExpressionTopOffset(displayText, baseTop)
         val token = firstToken(text) ?: return 0
         val tokenTopOffset = when (token) {
-            is MathDisplayToken.Power -> powerTop(token.exponent)
+            is MathDisplayToken.Power -> powerTop(token.exponent) + if (token.start == 0) baseTop else 0
+            is MathDisplayToken.Matrix, is MathDisplayToken.Parentheses -> baseTop(token)
             is MathDisplayToken.Fraction -> numeratorTop(token)
             is MathDisplayToken.Root -> minOf(type.rootIndexTop - partRise(token.index.orEmpty()), -1)
             is MathDisplayToken.Combinatoric -> minOf(0, type.operandTop - maxOf(partRise(token.leftOperand), partRise(token.rightOperand)))
@@ -2793,7 +2987,7 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         return minOf(
             tokenTopOffset,
             mathExpressionTopOffset(text.substring(0, token.start)),
-            mathExpressionTopOffset(text.substring(token.endExclusive))
+            mathExpressionTopOffset(text.substring(token.endExclusive), baseTop(token))
         ).let { minOf(it, nestedTopOffset(token)) }
     }
 
@@ -2804,6 +2998,8 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         val token = firstToken(text) ?: return type.base.capHeight
         val tokenBottom = when (token) {
             is MathDisplayToken.Power -> type.base.capHeight
+            is MathDisplayToken.Matrix -> gridLayout(token.rows).let { it.top + it.height }
+            is MathDisplayToken.Parentheses -> mathExpressionBottomOffset(token.content)
             is MathDisplayToken.Fraction -> fractionBottom(token)
             is MathDisplayToken.Root -> mathExpressionBottomOffset(token.radicand)
             is MathDisplayToken.Combinatoric -> type.operandTop + type.part.capHeight
@@ -2822,12 +3018,18 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         return template.field(first) to template.field(first + 1)
     }
 
-    private fun numeratorTop(token: MathDisplayToken.Fraction): Int = type.numeratorTop - partRise(partText(partsOf(token).first))
+    private fun numeratorTop(token: MathDisplayToken.Fraction): Int =
+        partsOf(token).first.let { numeratorLine(it) - partRise(partText(it)) }
+
+    /** The line of a numerator, high enough for a matrix in it to stay over the bar. */
+    private fun numeratorLine(numerator: String): Int = type.numeratorTop + type.part.capHeight - partBottom(numerator)
+
+    private fun partBottom(part: String): Int = inPart { mathExpressionBottomOffset(partText(part)) }
 
     /** The line of a denominator, low enough for its exponents to stay under the bar. */
     private fun denominatorLine(denominator: String): Int = type.denominatorTop + partRise(partText(denominator))
 
-    private fun fractionBottom(token: MathDisplayToken.Fraction): Int = denominatorLine(partsOf(token).second) + type.part.capHeight
+    private fun fractionBottom(token: MathDisplayToken.Fraction): Int = denominatorLine(partsOf(token).second) + partBottom(partsOf(token).second)
 
     private fun nestedTopOffset(token: MathDisplayToken): Int =
         if (token is MathDisplayToken.Root) vinculumTop(token.radicand) else 0
@@ -2885,8 +3087,8 @@ class CalculatorRenderer(private val controller: CalculatorController) {
             is MathDisplayToken.Root ->
                 if (!token.complete) measureIncompleteRootCursor(token)
                 else measureMathToken(token)
-            is MathDisplayToken.Fraction, is MathDisplayToken.Piecewise, is MathDisplayToken.Calculus, is MathDisplayToken.Power ->
-                measureMathToken(token)
+            is MathDisplayToken.Fraction, is MathDisplayToken.Piecewise, is MathDisplayToken.Calculus, is MathDisplayToken.Power,
+            is MathDisplayToken.Matrix, is MathDisplayToken.Parentheses -> measureMathToken(token)
         }
         return prefixWidth + tokenWidth +
             measureMathCursorPrefix(text.substring(token.endExclusive), continued = true)
@@ -2901,6 +3103,8 @@ class CalculatorRenderer(private val controller: CalculatorController) {
 
     private fun measureMathToken(token: MathDisplayToken): Int = when (token) {
         is MathDisplayToken.Power -> powerWidth(token.exponent)
+        is MathDisplayToken.Matrix -> gridLayout(token.rows).width
+        is MathDisplayToken.Parentheses -> measureDisplayText("(") + measureMathExpression(token.content) + measureDisplayText(")")
         is MathDisplayToken.Fraction -> if (token.numerator == OPEN_PART) state.fractionTemplate?.let(::openFractionWidth) ?: 0 else
             (token.whole?.let(::measureDisplayText) ?: 0) +
                 (if (token.whole == null) 0 else 1) +
@@ -3059,7 +3263,7 @@ class CalculatorRenderer(private val controller: CalculatorController) {
         width: Int
     ) {
         val (upper, lower) = partText(numerator) to partText(denominator)
-        drawPart(guiGraphics, upper, left + ((width - partWidth(upper) + 1) / 2).coerceAtLeast(0), lineY + type.numeratorTop)
+        drawPart(guiGraphics, upper, left + ((width - partWidth(upper) + 1) / 2).coerceAtLeast(0), lineY + numeratorLine(numerator))
         drawFractionBar(guiGraphics, left, lineY, width)
         drawPart(guiGraphics, lower, left + ((width - partWidth(lower) + 1) / 2).coerceAtLeast(0), lineY + denominatorLine(denominator))
     }
@@ -3139,10 +3343,15 @@ class CalculatorRenderer(private val controller: CalculatorController) {
             EditorCursorBounds(left, width, line + top, line + bottom, fullCell, face)
         val power = if (boxesPowers) MathDisplayTokens.powerAt(text, cursorPosition) else null
         if (power != null) return inTemplate(if (field == null) type else type.parts, calculusRoom) {
-            val top = fieldTop + powerTop(power.exponent)
+            val base = (if (showsGrids) MathDisplayTokens.gridEndingAt(text, cursorPosition)?.let(::baseTop) else null) ?: 0
+            val top = fieldTop + base + powerTop(power.exponent)
             // What is typed before a box goes in there; it takes the place of a sign such as `²`.
             if (text[cursorPosition] == '^') bounds(measuredLeft - 1, 1, top, fieldTop + type.base.capHeight)
-            else bounds(measuredLeft, powerWidth(power.exponent) - LcdText.trailingGap(typography), top, fieldTop + POWER_BOTTOM, type.power.base)
+            else bounds(measuredLeft, powerWidth(power.exponent) - LcdText.trailingGap(typography), top, fieldTop + base + POWER_BOTTOM, type.power.base)
+        }
+        if (showsGrids) MatrixNotation.gridAt(text, cursorPosition)?.let {
+            val grid = text.substring(cursorPosition, it.endExclusive)
+            return bounds(measuredLeft - 1, 1, mathExpressionTopOffset(grid), mathExpressionBottomOffset(grid))
         }
         val template = PiecewiseNotation.startingAt(text, cursorPosition)
             ?: CalculusNotation.startingAt(text, cursorPosition)?.takeIf { calculusRoom != null }

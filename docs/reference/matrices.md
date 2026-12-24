@@ -29,7 +29,7 @@ Matrix values, `2nd+x⁻¹` MATRIX, the matrix editor and storage. Arithmetic, f
 | `{3,2}→dim([A])` | Resizes `[A]`, or creates it with zeros: [sizes](matrix-operations.md#functions) |
 
 A failed entry changes no matrix, scalar, list, Ans or random state. A line holds 200 characters (a name
-counts as one), so large matrices are entered in the editor.
+counts as one), so large matrices are entered in the editor. In MathPrint a literal is shown and edited as a [grid](#grid-alpha-f3-mtrx).
 
 ```text
 [B](2,3)*10     5→[A](1,2)     [[1/3,2][3,4]]→[C]
@@ -39,6 +39,34 @@ counts as one), so large matrices are entered in the editor.
 `20×20: rows 1-6, cols 1-7`. Up selects the answer; the arrows then move from element to element and the
 visible part follows. Up and Down leave it past the first or last row and Enter leaves it at once. As
 TI documents, a matrix answer is not pasted by Enter; use `Ans`.
+
+## Grid (Alpha F3 MTRX)
+
+F3 asks for 1–6 rows and columns: 2×2 first, then the last size of the session. The cursor starts on `OK`, where Enter puts a grid
+of zeros at the cursor. Up goes to the numbers, Enter takes one, Left and Right change the list and then the tab, Clear cancels.
+
+| Key in a cell | Effect |
+|---|---|
+| Typing | Any formula, also fractions, powers, roots, templates and another grid. The 0 of a new cell is typed over |
+| Left / Right | Through the formula, then to the cell before or after; out of the grid at both ends |
+| Up / Down | The cell above (its end) or below (its start). Past the first or last row: what the key does in that field, such as history |
+| Del, INS, Backspace | Stay in the cell |
+| Clear | Empties the cell, then the line |
+| Comma | Belongs to the cell: outside a function it puts the cell in parentheses, which is SYNTAX |
+| `→`, a closing `]` | Ignored |
+| Enter | Calculates, or goes on as in that field |
+
+- Before the grid, Del removes it whole and typing replaces it. Behind it `²`, `⁻¹`, `^`, `→[A]` and operators work as after a name.
+- An empty cell is a dotted box and SYNTAX; Goto puts the cursor into it. It never counts as 0.
+- **Text.** The line keeps `[[1,2][3,4]]`; nothing else is saved, and older versions read it. So every complete literal with equal
+  rows is a grid, also one typed by hand, recalled or from an old history, of any size. An unfinished or unequal one stays text.
+- **Where.** Home, Y=, solver E1 and E2, and boxes of fractions and calculus templates. Fields for one number (WINDOW, TBLSET, list and matrix cells) and
+  the boxes of forms and `piecewise(` refuse it, and F3 says why. Over a screen without an entry line it continues on Home. A grid in a solver box with room for fewer rows is
+  shown as text.
+- **Classic** has no grid: F3 does nothing, its tab is missing and a matrix is text.
+- **Size.** A grid that does not fit the [line](editing-and-lists.md#long-lines-and-limits) is refused whole: 6×6 fits an empty Home line, 4×4
+  does not fit a solver side. One wider or taller than the LCD moves with the cursor, with arrows where it goes on. In history a
+  tall input gives way to its answer; Up reaches it.
 
 ## MATRIX menu
 
@@ -52,7 +80,7 @@ TI documents, a matrix answer is not pasted by Enter; use `Ans`.
 screen it was opened from: Home, Y=, WINDOW, solver, table and list fields and matrix cells. These
 fields need one real value, so one element or `det([A])` works and a whole matrix does not: the list editor and matrix cells
 keep the entry, WINDOW gives an invalid window, and Y= points are undefined. MODE, a dimension
-and other places without a cursor refuse the row. F3 MTRX stays unavailable.
+and other places without a cursor refuse the row.
 
 [RCL](recall.md) copies a matrix as a literal, to Home only.
 
@@ -98,3 +126,5 @@ state the names, 1–99 and 400-element limits, element stores, RCL and that mat
 - Reading an answer element by element, its size line, the triangles and the size hint are MI-84's own.
   How hardware draws large answers was not observed.
 - Fractions inside a matrix answer are written on one line.
+- The simulator shows a literal typed by hand as text until Enter; MI-84 shows the grid as soon as it is complete.
+- After a 6×6 grid the simulator keeps a part of the input above the answer; MI-84 shows only the answer.

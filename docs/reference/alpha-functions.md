@@ -17,7 +17,7 @@ F1–F4 stay over the screen they were opened from and paste into its entry line
 box, under the same [origin rule](math-menus.md#where-a-menu-came-from) as MATH. A refused row is dimmed
 and does nothing. Over a screen without an entry line (GRAPH, MODE, ZOOM) a chosen row continues on Home,
 except the two conversions. `2nd` + Mode (Quit) closes the overlay and keeps the screen under it.
-F3 MTRX is a visible tab marked as unavailable.
+Where no matrix can be entered, the MTRX tab says so; Classic leaves the tab out.
 
 - **F1 FRAC**: fraction and mixed-number templates, then `►n/d↔Un/d` and `►F↔D`
   ([fraction answers](fractions.md)). Template entry uses stacked
@@ -42,7 +42,7 @@ F3 MTRX is a visible tab marked as unavailable.
   how a result is shown.
 - **F2 FUNC**: absolute value, arbitrary-base logarithm, square/nth root, permutations,
   combinations, factorial and [`nDeriv(`, `fnInt(`, `Σ(`](numerical-calculus.md) are available.
-- **F3 MTRX**: unavailable; matrices are typed or edited ([matrices](matrices.md)).
+- **F3 MTRX**: asks for a size and puts a [matrix grid](matrices.md#grid-alpha-f3-mtrx) at the cursor.
 - **F4 YVAR**: a two-column function-variable menu, with `1`–`5` in the left column and `6`–`9`, `0`
   in the right. They paste distinct subscripted `Y₁`–`Y₉`, `Y₀` function-reference tokens. Legacy
   persisted raw `Y1`–`Y9` references still load, while typing a digit after scalar `Y` inserts

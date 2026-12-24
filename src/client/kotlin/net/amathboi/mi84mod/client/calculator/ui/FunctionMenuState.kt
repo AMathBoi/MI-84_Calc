@@ -11,6 +11,7 @@ import net.amathboi.mi84mod.client.calculator.FieldRole
 import net.amathboi.mi84mod.client.calculator.GraphType
 import net.amathboi.mi84mod.client.calculator.GraphTypeMemory
 import net.amathboi.mi84mod.client.calculator.RecallSource
+import net.amathboi.mi84mod.client.calculator.ScreenSettingsMemory
 import net.amathboi.mi84mod.client.calculator.TemplateNotation
 
 enum class FunctionMenuTab(val label: String) {
@@ -31,7 +32,6 @@ sealed interface FunctionMenuAction {
         val need: CatalogNeed = CatalogNeed.REAL
     ) : FunctionMenuAction
     data class BeginFractionTemplate(val mixedNumber: Boolean) : FunctionMenuAction
-    data object Unavailable : FunctionMenuAction
 }
 
 data class FunctionMenuItem(
@@ -39,13 +39,11 @@ data class FunctionMenuItem(
     val label: String,
     val action: FunctionMenuAction
 ) {
-    val available: Boolean get() = action != FunctionMenuAction.Unavailable
-
     /** Whether the row names a stored variable when the menu was opened from RCL. */
     val recallable: Boolean get() = (action as? FunctionMenuAction.InsertToken)?.source != null
 }
 
-/** Approved F1–F4 bottom-tab overlay content. F3 stays visible but unavailable for now. */
+/** Approved F1–F4 bottom-tab overlay content. F3 has no rows but asks for a size. */
 object FunctionMenuDefinitions {
     private fun token(hotkey: String, token: CalculatorToken) =
         FunctionMenuItem(
@@ -73,9 +71,7 @@ object FunctionMenuDefinitions {
             token("9", CalculatorSymbol.COMBINATIONS),
             token("0", CalculatorSymbol.FACTORIAL)
         ),
-        FunctionMenuTab.MTRX to listOf(
-            FunctionMenuItem("", "MTRX not implemented", FunctionMenuAction.Unavailable)
-        ),
+        FunctionMenuTab.MTRX to emptyList(),
         FunctionMenuTab.YVAR to
             CalculatorYFunction.entries.map { token(it.number.toString(), it) }
     )
@@ -97,10 +93,16 @@ object FunctionMenuDefinitions {
  */
 class FunctionMenuState(
     initialTab: FunctionMenuTab,
-    val origin: CatalogOrigin
+    val origin: CatalogOrigin,
+    val matrixSize: MatrixSizeState = MatrixSizeState(),
+    /** Why no grid can be entered there. */
+    val matrixRefusal: String? = null
 ) {
     var selectedTabIndex = initialTab.ordinal
         private set
+
+    /** Classic shows a matrix as text, so it has no use for a grid. */
+    val tabs: List<FunctionMenuTab> = FunctionMenuTab.entries.filter { it != FunctionMenuTab.MTRX || !ScreenSettingsMemory.classic }
     private val selectedItemIndices = MutableList(FunctionMenuTab.entries.size) { 0 }
 
     val selectedTab: FunctionMenuTab get() = FunctionMenuTab.entries[selectedTabIndex]
@@ -112,32 +114,31 @@ class FunctionMenuState(
             selectedItemIndices[selectedTabIndex] = value.coerceIn(items.indices)
         }
 
+    init {
+        matrixSize.open()
+    }
+
     val selectedItem: FunctionMenuItem get() = items[selectedItemIndex]
 
     /** Whether the origin cannot use [item]. Such a row does nothing. */
     fun refuses(item: FunctionMenuItem): Boolean = when (val action = item.action) {
         is FunctionMenuAction.InsertToken -> origin.menuRefusal(action.need)
         is FunctionMenuAction.BeginFractionTemplate -> origin.menuFractionRefusal()
-        FunctionMenuAction.Unavailable -> null
     } != null
 
     fun selectTab(tab: FunctionMenuTab) {
+        if (tab != selectedTab) matrixSize.open()
         selectedTabIndex = tab.ordinal
     }
 
-    fun selectPreviousTab() {
-        selectedTabIndex = (selectedTabIndex - 1).coerceAtLeast(0)
-    }
+    fun selectPreviousTab() = selectTab(tabs[(tabs.indexOf(selectedTab) - 1).coerceAtLeast(0)])
 
-    fun selectNextTab() {
-        selectedTabIndex =
-            (selectedTabIndex + 1).coerceAtMost(FunctionMenuTab.entries.lastIndex)
-    }
+    fun selectNextTab() = selectTab(tabs[(tabs.indexOf(selectedTab) + 1).coerceAtMost(tabs.lastIndex)])
 
     fun navigateLeft() {
         if (selectedTab == FunctionMenuTab.YVAR && selectedItemIndex >= FunctionMenuDefinitions.columnRows()) {
             selectedItemIndex -= FunctionMenuDefinitions.columnRows()
-        } else {
+        } else if (selectedTab != FunctionMenuTab.MTRX || !matrixSize.moveSideways(-1)) {
             selectPreviousTab()
         }
     }
@@ -145,12 +146,13 @@ class FunctionMenuState(
     fun navigateRight() {
         if (selectedTab == FunctionMenuTab.YVAR && selectedItemIndex < FunctionMenuDefinitions.columnRows()) {
             selectedItemIndex += FunctionMenuDefinitions.columnRows()
-        } else {
+        } else if (selectedTab != FunctionMenuTab.MTRX || !matrixSize.moveSideways(1)) {
             selectNextTab()
         }
     }
 
     fun selectPreviousItem() {
+        if (selectedTab == FunctionMenuTab.MTRX) return matrixSize.move(-1)
         selectedItemIndex =
             if (selectedTab == FunctionMenuTab.YVAR) {
                 (selectedItemIndex - 1).coerceAtLeast(columnStart())
@@ -160,6 +162,7 @@ class FunctionMenuState(
     }
 
     fun selectNextItem() {
+        if (selectedTab == FunctionMenuTab.MTRX) return matrixSize.move(1)
         selectedItemIndex =
             if (selectedTab == FunctionMenuTab.YVAR) {
                 (selectedItemIndex + 1).coerceAtMost(columnEnd())
@@ -280,6 +283,7 @@ class FractionTemplateState(
     }
 
     fun moveUp() {
+        if (selected.moveVertically(-1)) return
         if (selectedFieldIndex > 0) {
             selectedFieldIndex--
             selected.placeCursor(minOf(selected.cursor, selected.text.length - 1))
@@ -288,6 +292,7 @@ class FractionTemplateState(
 
     /** Returns true when Down passes the final field and the template should be committed. */
     fun moveDown(): Boolean {
+        if (selected.moveVertically(1)) return false
         if (selectedFieldIndex == fields.lastIndex) return true
         selectedFieldIndex++
         return false

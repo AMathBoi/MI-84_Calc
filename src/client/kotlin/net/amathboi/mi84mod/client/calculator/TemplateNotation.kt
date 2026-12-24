@@ -2,7 +2,7 @@ package net.amathboi.mi84mod.client.calculator
 
 /** What the stored calls that open as boxes have in common: arguments that cannot reach into each other. */
 object TemplateNotation {
-    private val brackets = mapOf('(' to ')', '{' to '}')
+    private val brackets = mapOf('(' to ')', '{' to '}', '[' to ']')
 
     /** One argument with its position in the call it was read from. */
     data class Field(val start: Int, val text: String)

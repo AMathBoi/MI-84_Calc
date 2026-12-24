@@ -399,6 +399,9 @@ object CalculatorDisplayMemory {
     /** Moves over a whole multi-character entry token instead of its individual characters. */
     fun moveCursorRight() = show(LineEditor.HOME.right(line))
 
+    /** Up (-1) or Down (1) inside a grid. False where that leaves it. */
+    fun moveCursorVertically(direction: Int): Boolean = LineEditor.HOME.beside(line, direction)?.let(::show) != null
+
     /** Deletes the token beneath the cursor; this is a forward-delete key, not backspace. */
     fun deleteAtCursor() = show(LineEditor.HOME.delete(line))
 

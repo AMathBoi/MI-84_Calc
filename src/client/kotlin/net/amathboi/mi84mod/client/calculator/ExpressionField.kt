@@ -2,10 +2,14 @@ package net.amathboi.mi84mod.client.calculator
 
 /** What an [ExpressionField] is part of, which decides the units its cursor crosses and what it takes. */
 enum class FieldRole {
-    /** A line of its own, with the rules of Y= and WINDOW. */
+    /** A line of its own, with the rules of WINDOW. */
     LINE,
+    /** The same for a side of an equation, which shows a matrix as a grid. */
+    EQUATION,
     /** A box of a template. Its cursor crosses words such as `and` whole, as on Home. */
     BOX,
+    /** A box of a form, which is one row. */
+    FORM_BOX,
     /** A box in a piecewise template, which cannot hold another one. */
     PIECEWISE_BOX,
     /** A box of a fraction, which is shown as text: the cursor crosses only names and a fraction whole. */
@@ -43,6 +47,9 @@ class ExpressionField(text: String = "", private val role: FieldRole = FieldRole
 
     fun moveRight() = show(editor.right(line))
 
+    /** Up (-1) or Down (1) inside a grid. False where that leaves it. */
+    fun moveVertically(direction: Int): Boolean = editor.beside(line, direction)?.let(::show) != null
+
     fun moveToEdge(end: Boolean) = placeCursor(if (end) text.length else 0)
 
     /** Puts the cursor at [position], or at the start of the unit around it. */
@@ -72,6 +79,8 @@ class ExpressionField(text: String = "", private val role: FieldRole = FieldRole
     private val editor: LineEditor
         get() = when (role) {
             FieldRole.LINE -> LineEditor.LINE
+            FieldRole.EQUATION -> LineEditor.EQUATION
+            FieldRole.FORM_BOX, FieldRole.PIECEWISE_BOX -> LineEditor.ROW
             FieldRole.FRACTION_BOX -> LineEditor.FRACTION
             else -> LineEditor.HOME
         }
@@ -88,17 +97,17 @@ class ExpressionField(text: String = "", private val role: FieldRole = FieldRole
 
     fun backspace() = show(editor.backspace(line))
 
-    /** Clear empties the exponent with the cursor first, and then the field. */
+    /** Clear empties the exponent or cell with the cursor first, and then the field. */
     fun clearBox() = show(editor.cleared(line))
 
     /** The cursor goes to another field. */
     fun leave() = show(editor.away(line))
 
-    private val maximumLength: Int get() = if (role == FieldRole.LINE) MAXIMUM_LENGTH else EntryCapacity.EXPRESSION
+    private val maximumLength: Int get() = if (role == FieldRole.LINE || role == FieldRole.EQUATION) MAXIMUM_LENGTH else EntryCapacity.EXPRESSION
 
     /** Whether this field may hold [changed]. */
     fun accepts(changed: String): Boolean = when (role) {
-        FieldRole.LINE, FieldRole.BOX, FieldRole.FRACTION_BOX -> EntryCapacity.takes(changed, maximumLength)
+        FieldRole.LINE, FieldRole.EQUATION, FieldRole.BOX, FieldRole.FORM_BOX, FieldRole.FRACTION_BOX -> EntryCapacity.takes(changed, maximumLength)
         FieldRole.PIECEWISE_BOX -> !PiecewiseNotation.occursIn(changed) && EntryCapacity.takes(changed, maximumLength)
         FieldRole.VARIABLE -> CalculusNotation.isVariable(changed)
     }

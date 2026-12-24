@@ -2579,7 +2579,6 @@ class CalculatorRegressionTest {
         val menu = controller.state.functionMenu!!
         assertEquals(FunctionMenuTab.YVAR, menu.selectedTab)
         assertEquals((1..9).map { it.toString() } + "0", menu.items.map { it.hotkey })
-        assertTrue(menu.items.all { it.available })
 
         controller.dispatch(CalculatorInputEvent(CalculatorKey.RIGHT))
         assertEquals(5, menu.selectedItemIndex)
@@ -2916,17 +2915,16 @@ class CalculatorRegressionTest {
     }
 
     @Test
-    fun functionMenuScalarOperationsEvaluateAndUnavailableRowsStayOpen() {
+    fun functionMenuScalarOperationsEvaluateAndEnterOnANumberOfRowsKeepsTheMenuOpen() {
         val controller = CalculatorController()
         dispatchAlpha(controller, CalculatorKey.WINDOW)
         val menu = controller.state.functionMenu!!
         assertEquals(FunctionMenuTab.FUNC, menu.selectedTab)
         assertEquals(10, menu.items.size)
-        assertTrue(menu.items.all { it.available })
 
-        repeat(FunctionMenuTab.MTRX.ordinal - FunctionMenuTab.FUNC.ordinal) { controller.dispatch(CalculatorInputEvent(CalculatorKey.RIGHT)) }
-        controller.dispatch(CalculatorInputEvent(CalculatorKey.ENTER))
+        controller.press(CalculatorKey.RIGHT, CalculatorKey.UP, CalculatorKey.ENTER)
         assertEquals(menu to FunctionMenuTab.MTRX, controller.state.functionMenu to menu.selectedTab)
+        assertEquals(6 to 2, menu.matrixSize.rows to menu.matrixSize.columns)
         assertEquals("", CalculatorDisplayMemory.current())
         controller.dispatch(CalculatorInputEvent(CalculatorKey.LEFT))
         controller.dispatch(CalculatorInputEvent(CalculatorKey.DIGIT_5))
@@ -10017,7 +10015,8 @@ class CalculatorRegressionTest {
 
     /**
      * Keys by their sign: digits, `+ - * / ( ) , . ^ X`, `n` for (−), `r` for √, `q` for x², `i` for x⁻¹, `e` for e^, `t` for 10^, `E` for EE,
-     * `f` for the fraction key, `d` for DEL, `I` for INS, `c` for Clear, and `<`, `>`, `v` for the arrows.
+     * `f` for the fraction key, `m` for the size of a matrix and `M` for that size put in, `s` for STO, `d` for DEL, `I` for INS, `c` for Clear, and `<`,
+     * `>`, `u`, `v` for the arrows.
      */
     private fun CalculatorController.typeKeys(text: String) = text.forEach { sign ->
         when (sign) {
@@ -10027,6 +10026,10 @@ class CalculatorRegressionTest {
             'E' -> dispatchSecond(this, CalculatorKey.COMMA)
             'I' -> dispatchSecond(this, CalculatorKey.DELETE)
             'f' -> dispatchAlpha(this, CalculatorKey.VARIABLE)
+            'm' -> dispatchAlpha(this, CalculatorKey.ZOOM)
+            'M' -> dispatchAlpha(this, CalculatorKey.ZOOM).also { press(CalculatorKey.ENTER) }
+            '[' -> dispatchSecond(this, CalculatorKey.MULTIPLY)
+            ']' -> dispatchSecond(this, CalculatorKey.SUBTRACT)
             else -> press(
                 when (sign) {
                     '+' -> CalculatorKey.ADD
@@ -10047,6 +10050,8 @@ class CalculatorRegressionTest {
                     '<' -> CalculatorKey.LEFT
                     '>' -> CalculatorKey.RIGHT
                     'v' -> CalculatorKey.DOWN
+                    'u' -> CalculatorKey.UP
+                    's' -> CalculatorKey.STORE
                     '=' -> CalculatorKey.ENTER
                     else -> CalculatorKey.valueOf("DIGIT_$sign")
                 }
@@ -10583,6 +10588,209 @@ class CalculatorRegressionTest {
         assertEquals(EntryNotice.FULL, controller.state.notice)
         val text = WindowSettingsMemory.value(0)
         assertEquals(text, EntryCapacity.clip(text, 16))
+    }
+
+    // The matrix grid of F3. Keys and answers as on the simulator (OS unknown).
+
+    @Test
+    fun theMatrixShortcutAsksForASizeAndPutsAGridAtTheCursor() {
+        assertHomeKeys(
+            "M" to "[[|0,0][0,0]]", "M=" to "[[0,0][0,0]]=[[0 0][0 0]]", "M1>2>3>4" to "[[1,2][3,4|]]", "M1>2>3>4>=" to "[[1,2][3,4]]=[[1 2][3 4]]",
+            // Up from OK is the last row; Enter takes a number, and Down goes back to OK.
+            "muuuuuuuu=>vv=vvvvvv=1" to "[[1|,0,0]]", "muuuuuu=>=vvvvvv=1" to "[[1|]]", "mu=>=v=1" to "[[1|,0,0,0,0,0][0,0,0,0,0,0][0,0,0,0,0,0][0,0,0,0,0,0][0,0,0,0,0,0][0,0,0,0,0,0]]",
+            "mc" to "|", "m<c" to "|", "m12dc" to "|",
+            "5*M" to "5*[[|0,0][0,0]]", "123<<<M" to "[[|0,0][0,0]]23", "123<<<IM" to "[[|0,0][0,0]]123"
+        )
+    }
+
+    @Test
+    fun theArrowsGoThroughTheCellsOfAGrid() {
+        assertHomeKeys(
+            "M12>3" to "[[12,3|][0,0]]", "M>>>>>>>>" to "[[0,0][0,0]]|", "M>>>>>>>>>5" to "[[0,0][0,0]]5|", "M>>" to "[[0,|0][0,0]]", "M<" to "|[[0,0][0,0]]",
+            "M<>" to "[[|0,0][0,0]]", "M12>34<<<" to "[[12|,34][0,0]]", "M>>>>>>>><" to "[[0,0][0,0|]]",
+            "M12>v" to "[[12,0][0,|0]]", "M12v345u" to "[[12|,0][345,0]]", "M1v2v3" to "[[1,0][23|,0]]", "M1^2v3" to "[[1^(2),0][3|,0]]",
+            "M1>M7v8vv9" to "[[1,[[7,0][8,0]]][0,9|]]"
+        )
+    }
+
+    @Test
+    fun deleteAndClearStayInACellOrTakeTheWholeGrid() {
+        assertHomeKeys(
+            "Md" to "[[|,0][0,0]]", "Mdddd" to "[[|,0][0,0]]", "M12<<d" to "[[|2,0][0,0]]", "M12d" to "[[12|,0][0,0]]", "M12c" to "[[|,0][0,0]]", "M12cc" to "|",
+            "5+M<d" to "5+|", "M<7" to "7|", "M12<<I3" to "[[3|12,0][0,0]]", "M1+2^3cc" to "|"
+        )
+    }
+
+    @Test
+    fun aCellHoldsAFormulaAndNothingTypedThereLeavesIt() {
+        assertHomeKeys(
+            "M2^3>>r9>>n5>1/4=" to "[[2^(3),sqrt(9)][-5,1/4]]=[[8 3][-5 0.25]]", "M(1" to "[[(1|),0][0,0]]", "M1+2)" to "[[(1+2)|,0][0,0]]", "M1,2" to "[[(1,2|),0][0,0]]",
+            "M1,2=" to "ERROR: SYNTAX", "M1s" to "[[1|,0][0,0]]", "M1]" to "[[1|,0][0,0]]", "Mf1>2>+1" to "[[frac(1,2)+1|,0][0,0]]", "M5>>>6" to "[[5,0][6|,0]]"
+        )
+    }
+
+    @Test
+    fun aGridIsAnOrdinaryMatrixForEverythingAroundIt() {
+        assertHomeKeys(
+            "M1>2>3>4>q=" to "[[1,2][3,4]]²=[[7 10][15 22]]", "M1>2>3>4>i=" to "[[1,2][3,4]]⁻¹=[[-2 1][1.5 -0.5]]", "M1>2>3>4>^2=" to "[[1,2][3,4]]^(2)=[[7 10][15 22]]",
+            "2M1>2>3>4>=" to "2[[1,2][3,4]]=[[2 4][6 8]]", "M1>2>3>4>+M1>1>1>1>=" to "[[1,2][3,4]]+[[1,1][1,1]]=[[2 3][4 5]]"
+        )
+        CalculatorDisplayMemory.clearCurrent()
+        val controller = CalculatorController()
+        CalculatorDisplayMemory.appendMenuToken(CalculatorFunction.DETERMINANT.entryText)
+        controller.typeKeys("M1>2>3>4>)=")
+        assertEquals("det([[1,2][3,4]])" to "-2", lastEntry())
+        controller.typeKeys("M1>2>3>4>s")
+        CalculatorDisplayMemory.appendMenuToken(CalculatorMatrixName.B.entryText)
+        controller.typeKeys("=")
+        assertEquals("[[1 2][3 4]]", lastEntry().second)
+        assertEquals(matrix(2, 2, "1", "2", "3", "4"), CalculatorMatrixMemory.value(CalculatorMatrixName.B))
+        controller.typeKeys("*2=")
+        assertEquals("Ans*2" to "[[2 4][6 8]]", lastEntry())
+    }
+
+    @Test
+    fun anEmptyCellIsAnErrorWithTheCursorInIt() {
+        val controller = CalculatorController()
+        controller.typeKeys("M1>d>3>4=")
+        assertEquals("ERROR: SYNTAX", controller.state.homeError!!.failure.error.title)
+        controller.typeKeys("2")
+        assertEquals("[[1,][3,4]]" to 4, editedLine(controller))
+        controller.typeKeys("2=")
+        assertEquals("[[1 2][3 4]]", lastEntry().second)
+    }
+
+    @Test
+    fun aGridThatDoesNotFitIsRefusedWhole() {
+        val controller = CalculatorController()
+        val ones = List(80) { "1" }.joinToString("+")
+        controller.typeKeys("${ones}muuuuuu=vvvvvv=")
+        assertEquals("$ones[[0,0]]", CalculatorDisplayMemory.current())
+        CalculatorDisplayMemory.clearCurrent()
+        CalculatorDisplayMemory.clearCurrent()
+        controller.typeKeys("$ones+mu=>=v=")
+        assertEquals("$ones+", CalculatorDisplayMemory.current())
+        assertEquals(EntryNotice.FULL, controller.state.notice)
+    }
+
+    @Test
+    fun aTypedMatrixIsAGridAsSoonAsItIsComplete() {
+        assertHomeKeys(
+            "[[1,2][3,4" to "[[1,2][3,4|", "[[1,2][3,4]]" to "[[1,2][3,4]]|", "[[1,2][3,4]]<9" to "[[1,2][3,49|]]", "[[1,2][3]]<<" to "[[1,2][3|]]", "[[1,2][3]]<<I,4" to "[[1,2][3,4|]]"
+        )
+    }
+
+    @Test
+    fun yEqualsAndTheSolverTakeAGridAndOtherScreensSayWhyNot() {
+        val controller = CalculatorController()
+        controller.press(CalculatorKey.Y_EQUALS)
+        controller.typeKeys("M1v2")
+        assertEquals("[[1,0][2|,0]]", editedLine(controller).let { (text, cursor) -> StringBuilder(text).insert(cursor, '|').toString() })
+        controller.typeKeys("v")
+        assertEquals(1, YEqualsMemory.selectedIndex)
+        assertEquals("[[1,0][2,0]]", YEqualsMemory.equation(0))
+        controller.press(CalculatorKey.WINDOW)
+        val before = editedLine(controller)
+        controller.typeKeys("M")
+        assertEquals(before, editedLine(controller))
+        assertTrue(controller.state.functionMenu != null)
+        controller.typeKeys("c")
+        // A screen without an entry line continues on Home, as with the other tabs.
+        controller.press(CalculatorKey.MODE)
+        controller.typeKeys("M")
+        assertEquals(CalculatorView.HOME to "[[0,0][0,0]]", controller.state.view to CalculatorDisplayMemory.current())
+    }
+
+    @Test
+    fun aGridGoesIntoFractionsExponentsTemplatesAndTheSolver() {
+        val controller = CalculatorController()
+        fun line() = editedLine(controller).let { (text, cursor) -> StringBuilder(text).insert(cursor, '|').toString() }
+        // The box of a fraction keeps the grid without parentheses of its own, and opens it again as one.
+        controller.typeKeys("fM1v>>2")
+        assertEquals("[[1,0][0,2|]]", line())
+        controller.typeKeys(">>4>")
+        assertEquals("frac([[1,0][0,2]],4)|", line())
+        controller.typeKeys("<<")
+        assertEquals("[[1,0][0,2|]]", line())
+        controller.typeKeys("u")
+        assertEquals("[[1,0|][0,2]]", line())
+        controller.typeKeys(">>>>>>>>")
+        assertEquals("frac([[1,0][0,2]],4)|", line())
+        assertHomeKeys(
+            "2^M3" to "2^([[3|,0][0,0]])", "Mf1>2>v3" to "[[frac(1,2),0][3|,0]]", "Mf1>2>^2>" to "[[frac(1,2)^(2)|,0][0,0]]",
+            "M12f3>4>" to "[[12frac(3,4)|,0][0,0]]"
+        )
+        CalculatorDisplayMemory.clearCurrent()
+        CalculatorDisplayMemory.clearCurrent()
+        CalculatorController().run {
+            press(CalculatorKey.MATH, CalculatorKey.DIGIT_8)
+            typeKeys("XM1v2v")
+            assertEquals("[[1,0][2,0]]", state.template!!.fields[1].text)
+            assertEquals(2, state.template!!.selectedIndex)
+            typeKeys("5>")
+            assertEquals("nDeriv([[1,0][2,0]],X,5)", CalculatorDisplayMemory.current())
+        }
+        // A side of the solver holds less, and Down leaves it from the last row.
+        controller.press(CalculatorKey.MATH, CalculatorKey.UP, CalculatorKey.ENTER)
+        controller.typeKeys("M7v8v")
+        assertEquals("[[7,0][8,0]]", SolverMemory.sides[0].text)
+        assertEquals(1, controller.state.solver!!.side)
+        controller.typeKeys("mu=>=v=")
+        assertEquals("" to EntryNotice.FULL, SolverMemory.sides[1].text to controller.state.notice)
+    }
+
+    @Test
+    fun gridsAreFoundByTheirBracketsAndDrawnAsNotation() {
+        fun shown(text: String) = MatrixNotation.gridAt(text, 0)?.rows?.joinToString("/") { row -> row.joinToString("|") { text.substring(it.start, it.end) } }
+        mapOf(
+            "[[1,2][3,4]]" to "1|2/3|4", "[[,0][-1,2^(3)]]+1" to "|0/-1|2^(3)", "[[max(1,2),{1,2}]]" to "max(1,2)|{1,2}", "[[[[1,2]],3]]" to "[[1,2]]|3",
+            "[[1,2][3]]" to null, "[[1,2],[3,4]]" to null, "[[1,2][3,4" to null, "[[(1][2)]]" to null, "[1]" to null, "[]" to null, "[[]]" to ""
+        ).forEach { (text, cells) -> assertEquals(cells, shown(text), text) }
+        // A typed one may be larger than those of the shortcut.
+        assertEquals(8, MatrixNotation.gridAt("[" + (1..8).joinToString("") { "[$it]" } + "]", 0)!!.rows.size)
+        fun first(text: String) = MathDisplayTokens.firstIn(text, powers = true, grids = true)
+        assertEquals(MathDisplayToken.Matrix(2, 14, listOf(listOf("1", "2"), listOf("3", "4"))), first("5*[[1,2][3,4]]²"))
+        assertEquals(MathDisplayToken.Parentheses(3, 11, "[[1,2]]").let { it.copy(endExclusive = 12) }, first("det([[1,2]])"))
+        assertIs<MathDisplayToken.Root>(first("sqrt([[1,2][3,4]])"))
+        assertEquals("[[1,2]]", assertIs<MathDisplayToken.Fraction>(first("frac([[1,2]],3)")).numerator)
+        assertEquals(null, MathDisplayTokens.firstIn("[[1,2]]", powers = true))
+        // The places for a cursor are those that the arrows stop at.
+        CalculatorDisplayMemory.replaceCurrentWithSubmittedInput("5[[12,3][4,5]]")
+        assertEquals(
+            listOf(0, 1, 1, 3, 4, 5, 6, 7, 7, 9, 10, 11, 12, 12, 14),
+            (0..14).map { position -> CalculatorDisplayMemory.placeCursor(position); CalculatorDisplayMemory.cursorPosition() }
+        )
+    }
+
+    @Test
+    fun aTypedMatrixOfAnOldHistoryIsEditedAsAGridAndKeepsItsText() {
+        assertEquals("[[1 2][3 4]]", submitRaw("[[1,2][3,4]]"))
+        restartHome()
+        val controller = CalculatorController()
+        dispatchSecond(controller, CalculatorKey.ENTER)
+        assertEquals("[[1,2][3,4]]" to 12, editedLine(controller))
+        controller.typeKeys("<5=")
+        assertEquals("[[1,2][3,45]]" to "[[1 2][3 45]]", lastEntry())
+        assertEquals("[[1,2][3,4]]", CalculatorDisplayMemory.allSubmitted().first().input)
+    }
+
+    @Test
+    fun classicHasNoMatrixShortcut() {
+        ScreenSettingsMemory.select(MathDisplay.CLASSIC)
+        try {
+            val controller = CalculatorController()
+            controller.typeKeys("m")
+            assertEquals(null, controller.state.functionMenu)
+            dispatchAlpha(controller, CalculatorKey.WINDOW)
+            controller.typeKeys(">")
+            assertEquals(FunctionMenuTab.YVAR, controller.state.functionMenu!!.selectedTab)
+            controller.typeKeys("<")
+            assertEquals(FunctionMenuTab.FUNC, controller.state.functionMenu!!.selectedTab)
+            controller.typeKeys("c[[1,2][3,4]]<<,")
+            assertEquals("[[1,2][3,4,]", CalculatorDisplayMemory.current())
+        } finally {
+            ScreenSettingsMemory.select(MathDisplay.MATHPRINT)
+        }
     }
 
     /** The text and cursor of the field that takes the keys. */

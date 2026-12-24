@@ -76,4 +76,4 @@ Compared with the ti84calc.com simulator (OS unknown), not with hardware. TI-RG-
 - The guide prints `matrix^power` as "elements raised to power"; the simulator multiplies matrices, and so does MI-84.
 - The simulator keeps a difference of 10⁻¹⁰ and drops one of 10⁻¹². The exact cutoff is unknown.
 - Its own rounding shows, for example `fPart(` of an inverse gives −1 for −2. MI-84 does not copy that.
-- `[A]ᴇ2` is in the guide and not in MI-84. F3 MTRX templates are unavailable.
+- `[A]ᴇ2` is in the guide and not in MI-84.

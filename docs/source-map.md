@@ -38,6 +38,7 @@ unless a source set is given. Boundaries: [architecture](../ARCHITECTURE.md). Be
 | `calculator/controller/CalculatorViewControllers.kt` | Home, Y=, Window, TBLSET, FORMAT, Mode |
 | `CalculatorMatrix.kt`, `CalculatorMatrixMemory.kt` | Matrix value, names; saved `[A]`–`[J]` |
 | `CalculatorMatrixOperations.kt`, `CalculatorStoreCommands.kt` | Arithmetic; storing commands |
+| `MatrixNotation.kt`, `ui/MatrixSizeState.kt` | Grid cells; F3 size |
 | `MatrixEditorState.kt`, `MatrixEditorController.kt`, `CalculatorMatrixRenderer.kt` | Matrix editor and answer drawing |
 | `ListEditorController.kt` | STAT→Edit keys and entry |
 | `TableViewController.kt` | TABLE keys, cells |

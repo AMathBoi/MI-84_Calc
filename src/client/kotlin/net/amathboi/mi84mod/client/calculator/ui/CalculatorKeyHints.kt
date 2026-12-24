@@ -1,6 +1,7 @@
 package net.amathboi.mi84mod.client.calculator.ui
 
 import net.amathboi.mi84mod.client.calculator.GraphTypeMemory
+import net.amathboi.mi84mod.client.calculator.ScreenSettingsMemory
 import net.amathboi.mi84mod.client.calculator.input.CalculatorCommand
 import net.amathboi.mi84mod.client.calculator.input.CalculatorKey
 import net.amathboi.mi84mod.client.calculator.input.CalculatorKeyBindings
@@ -155,7 +156,7 @@ object CalculatorKeyHints {
             is CalculatorCommand.OpenFunctionMenu -> when (command.tab) {
                 FunctionMenuTab.FRAC -> KeyActionMeaning("F1 FRAC menu", true)
                 FunctionMenuTab.FUNC -> KeyActionMeaning("F2 FUNC menu", true)
-                FunctionMenuTab.MTRX -> KeyActionMeaning("F3 MTRX (unavailable)", false)
+                FunctionMenuTab.MTRX -> if (ScreenSettingsMemory.classic) KeyActionMeaning("F3 MTRX (only in MathPrint)", false) else KeyActionMeaning("F3 MTRX: size of a matrix", true)
                 FunctionMenuTab.YVAR -> KeyActionMeaning("F4 YVAR menu", true)
             }
             CalculatorCommand.OpenCatalog -> KeyActionMeaning("CATALOG", true)
@@ -234,7 +235,6 @@ object CalculatorKeyHints {
                 else -> null
             }
             ModifierLayer.ALPHA -> when (key) {
-                CalculatorKey.ZOOM -> "F3 MTRX"
                 CalculatorKey.GRAPH -> "F5"
                 CalculatorKey.DIGIT_0 -> "space"
                 CalculatorKey.DECIMAL -> ":"

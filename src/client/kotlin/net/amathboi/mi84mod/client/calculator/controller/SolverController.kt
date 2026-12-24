@@ -49,8 +49,8 @@ internal object SolverController {
         val solver = state.solver ?: return
         when (command) {
             CalculatorCommand.Solve -> solve(state, solver)
-            CalculatorCommand.Up -> up(state, solver)
-            CalculatorCommand.Down -> down(state, solver)
+            CalculatorCommand.Up -> if (solver.activeField?.moveVertically(-1) != true) up(state, solver)
+            CalculatorCommand.Down -> if (solver.activeField?.moveVertically(1) != true) down(state, solver)
             CalculatorCommand.Enter ->
                 if (solver.screen == SolverScreen.EQUATION && solver.side == 1) acceptEquation(state, solver)
                 else down(state, solver)

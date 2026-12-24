@@ -23,7 +23,7 @@ class FormPlace(
  */
 class DistributionFormState : WizardForm {
     private class Argument(val label: String, start: String, val required: Boolean = true) {
-        val box = ExpressionField(start, FieldRole.BOX)
+        val box = ExpressionField(start, FieldRole.FORM_BOX)
     }
 
     var function = CalculatorFunction.NORMAL_DENSITY

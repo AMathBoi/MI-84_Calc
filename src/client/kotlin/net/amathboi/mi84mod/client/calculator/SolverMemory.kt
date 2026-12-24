@@ -13,7 +13,7 @@ object SolverMemory {
         FabricLoader.getInstance().configDir.resolve("mi84_calc_numeric_solver.txt")
 
     /** E1 and E2. Change them through [edit], which keeps the file and the bounds in step. */
-    val sides = List(2) { ExpressionField() }
+    val sides = List(2) { ExpressionField(role = FieldRole.EQUATION) }
     var lower: BigDecimal = ExtremumAndRootMethods.DEFAULT_LOWER_BOUND
         private set
     var upper: BigDecimal = ExtremumAndRootMethods.DEFAULT_UPPER_BOUND

@@ -41,6 +41,9 @@ import net.amathboi.mi84mod.client.calculator.ui.KeypadDirection
 import net.amathboi.mi84mod.client.calculator.ui.LcdPlotInk
 import net.amathboi.mi84mod.client.calculator.ui.ModeRowLayout
 import net.amathboi.mi84mod.client.calculator.ui.CompactMenuId
+import net.amathboi.mi84mod.client.calculator.ui.CatalogOrigin
+import net.amathboi.mi84mod.client.calculator.ui.MatrixSizeState
+import net.amathboi.mi84mod.client.calculator.ui.FunctionMenuState
 import net.amathboi.mi84mod.client.calculator.ui.FunctionMenuTab
 
 class CalculatorArchitectureTest {
@@ -272,6 +275,7 @@ class CalculatorArchitectureTest {
             CalculatorKey.ADD to CalculatorCommand.InsertSecondsMark,
             CalculatorKey.Y_EQUALS to CalculatorCommand.OpenFunctionMenu(FunctionMenuTab.FRAC),
             CalculatorKey.WINDOW to CalculatorCommand.OpenFunctionMenu(FunctionMenuTab.FUNC),
+            CalculatorKey.ZOOM to CalculatorCommand.OpenFunctionMenu(FunctionMenuTab.MTRX),
             CalculatorKey.TRACE to CalculatorCommand.OpenFunctionMenu(FunctionMenuTab.YVAR),
             CalculatorKey.VARIABLE to CalculatorCommand.BeginFractionTemplate
         )
@@ -1106,6 +1110,21 @@ class CalculatorArchitectureTest {
         )
         assertTrue("ERROR: NONREAL ANSWERS" in errorNarration.title && "real number" in errorNarration.title)
         assertTrue("2 Goto entry selected" in errorNarration.title && "2 to go" in errorNarration.usage)
+
+        // F3 says the size of the matrix and where its cursor is, or why there is no grid.
+        fun matrixNarration(refusal: String? = null, move: MatrixSizeState.() -> Unit = {}) = CalculatorNarration.describeWidget(
+            CalculatorFocusTarget.Entry, CalculatorView.HOME, ModifierLayer.NORMAL, false, frame, rebound,
+            functionMenu = FunctionMenuState(FunctionMenuTab.MTRX, CatalogOrigin.HOME, matrixRefusal = refusal).apply { matrixSize.move() }
+        )
+        assertTrue("Matrix, 2 rows by 2 columns, at OK" in matrixNarration().title && "Enter" in matrixNarration().usage)
+        assertTrue("2 rows by 3 columns, at 3 columns" in matrixNarration { repeat(4) { move(-1) }; moveSideways(1); choose() }.title)
+        val refusedNarration = matrixNarration("Only on Home.")
+        assertTrue("no grid here. Only on Home." in refusedNarration.title && "OK" !in refusedNarration.usage)
+        fun matrixHint() = CalculatorKeyHints.buildHint(CalculatorKey.ZOOM, ModifierLayer.ALPHA, false, rebound).toString()
+        assertTrue("F3 MTRX: size of a matrix" in matrixHint())
+        ScreenSettingsMemory.select(MathDisplay.CLASSIC)
+        assertTrue("F3 MTRX (only in MathPrint)" in matrixHint())
+        ScreenSettingsMemory.select(MathDisplay.MATHPRINT)
 
         val keypadNarration = CalculatorNarration.describeWidget(
             CalculatorFocusTarget.KeypadKey(CalculatorKey.SIN), CalculatorView.HOME, ModifierLayer.SECOND, false, frame, rebound

@@ -46,7 +46,7 @@ candidate; it has not been published.
   keyboard-reachable 50-key keypad and toolbar, live key-binding hints, and carried-stack safety.
 - **Scientific, list & graph engine**: Real and complex math, raised exponents, persistent history and
   scalar variables, structured fractions/roots/combinatorics, TEST/LOGIC and partial ANGLE/MATH/
-  VARS/F1/F2/F4 menus, persistent L1–L6 and named lists (`STAT→Edit`, `LIST`), matrices, regressions,
+  VARS/F1–F4 menus, persistent L1–L6 and named lists (`STAT→Edit`, `LIST`), matrices with a grid (`F3`), regressions,
   distributions, `Y1`–`Y0`, parametric and polar graphs with Window/Trace/Zoom/CALC/TABLE/FORMAT, split
   screens, and Scatter/Line STAT PLOT rendering.
 
@@ -64,7 +64,7 @@ candidate; it has not been published.
   exponent, left with the right arrow. Saved text keeps its value, but `Y₁(3)` is now the value at 3 and no longer `Y₁` times 3.
 - **Entry length**: Home, Y= and boxes hold 200 characters, a cell or solver side 31, a WINDOW value 16. A key that
   does not fit changes nothing, and the status strip says so. Older versions cut longer Y= equations at 31.
-- **Not full TI-84 parity**: Sequence graphs, matrix templates (`F3`), programming, apps and statistics
+- **Not full TI-84 parity**: Sequence graphs, programming, apps and statistics
   tests are not included; their rows are marked as unavailable.
 - **STAT PLOT types**: Histogram, box-plot, and relative-frequency entries are marked `[deferred]`;
   only Scatter and Line render.

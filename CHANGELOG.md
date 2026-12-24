@@ -38,7 +38,7 @@ adds v1 UI preferences.
 - **DISTR**: 17 functions, 4 shades.
 - **Y=**: `Y0`, On/Off, colors, 4 line styles. **CALC** (`2nd+TRACE`).
 - **MODE**: parametric, polar and split-screen graphs, Classic; `PolarGC`.
-- **Matrices** (`2nd+x⁻¹`): `[A]`–`[J]`, literals, editor, arithmetic, MATRIX MATH.
+- **Matrices** (`2nd+x⁻¹`, `F3`): `[A]`–`[J]`, literals, editor, arithmetic, MATRIX MATH.
 - **Complex numbers**: `re^(θi)` mode and the CMPLX menu; `i` works in every mode.
 - **RCL** (`2nd+STO→`): copies a stored value or function text.
 

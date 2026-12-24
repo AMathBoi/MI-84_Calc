@@ -100,7 +100,8 @@ class CalculatorMatrixRenderer {
         }
     }
 
-    private fun renderBracket(guiGraphics: GuiGraphics, stem: Int, tip: Int, top: Int, height: Int) {
+    /** One bracket of an answer or a typed matrix: its [stem] and the column with its tips. */
+    fun renderBracket(guiGraphics: GuiGraphics, stem: Int, tip: Int, top: Int, height: Int) {
         guiGraphics.fill(stem, top, stem + 1, top + height, TEXT_COLOR)
         guiGraphics.fill(tip, top, tip + 1, top + 1, TEXT_COLOR)
         guiGraphics.fill(tip, top + height - 1, tip + 1, top + height, TEXT_COLOR)
@@ -225,12 +226,12 @@ class CalculatorMatrixRenderer {
         private const val QUIET_COLOR = CalculatorRenderer.DISPLAY_DISABLED_TEXT_COLOR
         private const val DIVIDER_COLOR = CalculatorRenderer.DISPLAY_DIVIDER_COLOR
         private const val HIGHLIGHT_COLOR = CalculatorRenderer.DISPLAY_HIGHLIGHT_COLOR
-        private const val CELL_GAP = 5
-        private const val BRACKET_WIDTH = 4
+        const val CELL_GAP = 5
+        const val BRACKET_WIDTH = 4
         private const val LEAST_COLUMN_WIDTH = 34
         private const val MARK_SIZE = 5
         private const val KEPT_ANSWERS = 16
 
-        private fun lineHeight(face: LcdFace) = if (face == LcdFace.LARGE) 9 else 7
+        fun lineHeight(face: LcdFace) = if (face == LcdFace.LARGE) 9 else 7
     }
 }

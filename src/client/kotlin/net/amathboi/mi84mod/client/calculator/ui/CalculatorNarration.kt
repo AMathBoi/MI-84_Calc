@@ -42,18 +42,20 @@ object CalculatorNarration {
         yEquals: YEqualsViewState? = null,
         /** The question or result of the CALC menu on the graph. */
         graphCalc: CalculatorNarrationSnapshot? = null,
-        notice: EntryNotice? = null
+        notice: EntryNotice? = null,
+        functionMenu: FunctionMenuState? = null
     ): CalculatorNarrationSnapshot {
         if (notice != null) {
             val rest = describeWidget(
                 focusTarget, view, activeLayer, alphaLocked, frame, bindings, homeError, catalog, recall, calculating, solver, pieceCount,
-                template, matrixEditor, statisticsForm, statisticsResults, distributionForm, yEquals, graphCalc
+                template, matrixEditor, statisticsForm, statisticsResults, distributionForm, yEquals, graphCalc, functionMenu = functionMenu
             )
             return rest.copy(title = "${notice.spoken} ${rest.title}")
         }
         val viewLabel = if (calculating) "calculating" else homeError?.let(::describeError) ?: catalog?.let(::describeCatalog)
             ?: recall?.takeIf { view != CalculatorView.COMPACT_MENU }?.let(::describeRecall)
             ?: pieceCount?.let(::describePieceCount)
+            ?: functionMenu?.takeIf { it.selectedTab == FunctionMenuTab.MTRX }?.let(::describeMatrixSize)
             ?: yEquals?.dialog?.let(::describeLook)
             ?: yEquals?.takeIf { view == CalculatorView.Y_EQUALS && it.column != YEqualsColumn.EXPRESSION }?.let(::describeColumn)
             ?: template?.takeIf { view != CalculatorView.COMPACT_MENU }?.let(::describeTemplate)
@@ -81,6 +83,8 @@ object CalculatorNarration {
                         "Press Alpha and a letter, or open List, Vars or F4 to choose a variable. Clear cancels."
                     recall?.refusal != null -> "Clear removes the name."
                     recall != null -> "Enter copies the contents, Clear removes the name."
+                    functionMenu?.selectedTab == FunctionMenuTab.MTRX && functionMenu.matrixRefusal == null ->
+                        "Arrows go to the numbers of rows and columns, Enter chooses one, and on OK it puts the grid in. Clear cancels."
                     pieceCount != null -> "Choose 1 to 5 pieces, then OK. Clear cancels."
                     yEquals?.dialog != null -> "Left and Right change the choice, Up and Down change rows, Enter goes on, Clear cancels."
                     view == CalculatorView.Y_EQUALS && yEquals?.column == YEqualsColumn.EQUALS ->
@@ -167,6 +171,12 @@ object CalculatorNarration {
     private fun describeRecall(recall: RecallState): String =
         listOfNotNull("RCL", recall.source?.label, recall.message?.take(LONGEST_RECALL_TEXT))
             .joinToString(", ").let(CalculatorTokens::readable)
+
+    private fun describeMatrixSize(menu: FunctionMenuState): String {
+        val size = menu.matrixSize
+        val cursor = if (size.onOk) "OK" else "${size.number} ${if (size.inColumns) "columns" else "rows"}"
+        return "Matrix, " + (menu.matrixRefusal?.let { "no grid here. $it" } ?: "${size.rows} rows by ${size.columns} columns, at $cursor")
+    }
 
     private fun describePieceCount(question: PieceCountState): String =
         "Piecewise, ${question.count} pieces" + when (question.choice) {

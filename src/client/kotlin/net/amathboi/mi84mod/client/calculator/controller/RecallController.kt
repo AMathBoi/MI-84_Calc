@@ -62,7 +62,7 @@ internal object RecallController {
     fun openFunctionMenu(state: CalculatorUiState, tab: FunctionMenuTab) {
         if (tab != FunctionMenuTab.YVAR) return
         closeMenus(state)
-        state.functionMenu = FunctionMenuState(tab, CatalogController.origin(state))
+        state.functionMenu = FunctionMenuState(tab, CatalogController.origin(state), matrixRefusal = "RCL copies a stored variable.")
     }
 
     private fun closeMenus(state: CalculatorUiState) {

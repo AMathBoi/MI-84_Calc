@@ -54,6 +54,7 @@ sealed class BoxTemplateState(val place: TemplatePlace) {
 
     /** Up or down, to the box that is drawn there. Returns false where that leaves the template. */
     fun moveVertically(direction: Int): Boolean {
+        if (active.moveVertically(direction)) return true
         select(indexBeside(direction) ?: return false, active.cursor)
         return true
     }
