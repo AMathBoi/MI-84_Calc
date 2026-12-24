@@ -8,6 +8,8 @@ rules, menu behavior and known differences. They describe MI-84, rather than eve
 - [Installation, controls and overview](../README.md)
 - [Supported features and limitations](../FEATURE_STATUS.md)
 - [Release history and upgrade notes](../CHANGELOG.md)
+- [Modrinth description](../MODRINTH.md) and [project icon](branding/README.md)
+- [Gallery screenshots and captions](gallery/README.md)
 
 ## Keys and entry
 

@@ -1,0 +1,26 @@
+[
+  {
+    "file": "01-mathprint.png",
+    "title": "MathPrint calculations",
+    "description": "Work with stacked fractions, roots, powers and matrix grids using the on-screen keypad or your keyboard.",
+    "order": 0
+  },
+  {
+    "file": "02-graphs-and-trace.png",
+    "title": "Function graphs and Trace",
+    "description": "Plot multiple functions in different colors and inspect their coordinates with Trace.",
+    "order": 1
+  },
+  {
+    "file": "03-inventory-and-matrices.png",
+    "title": "Matrices beside your inventory",
+    "description": "Enter matrix grids and view their results while keeping your Survival inventory open.",
+    "order": 2
+  },
+  {
+    "file": "04-appearance-settings.png",
+    "title": "Choose your look",
+    "description": "Choose a White, Black or Graphite shell, with Pixel or Clean text to suit your setup.",
+    "order": 3
+  }
+]
