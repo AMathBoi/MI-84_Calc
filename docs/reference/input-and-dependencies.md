@@ -1,13 +1,9 @@
-# Input And Dependencies
+# Input and keyboard behavior
 
-[Reference index](../../BUTTON_REFERENCE.md). Retained 0.3 behavior and intended surfaces;
-planned rows are not implementation claims. Current status is in [the matrix](../../BUTTON_MATRIX.md).
+[Reference index](../../BUTTON_REFERENCE.md) · [Key-by-key status](../../BUTTON_MATRIX.md)
 
-# MI-84 Button Behavior Reference
-
-This document explains what each physical button is intended to do, how it is used, and what each
-menu contains. `BUTTON_MATRIX.md` remains the compact authoritative status table. This reference
-does not claim that planned or deferred behavior is currently implemented.
+These rules describe input layers, keyboard focus and navigation. Unavailable key actions consume
+a one-shot modifier without running the normal key action.
 
 ## General input rules
 
@@ -24,8 +20,6 @@ does not claim that planned or deferred behavior is currently implemented.
 - Menus use left/right to change tabs, up/down to move, Enter to select, Clear to cancel, and their
   displayed number or letter as a direct hotkey.
 - A menu item ending in `...` opens another screen or parameter wizard.
-- Every new menu, screen, prompt, template, indicator, and full-screen presentation is deferred
-  until a visual review.
 
 ## Focused keyboard input, toolbar, help, hints and settings
 
@@ -57,35 +51,13 @@ Pure `input/CalculatorKeyboardInput.kt` + thin Minecraft bridge feed typed `Calc
   hints, quiet click sound, reduce motion, first-open help, `Key Binds...`). `CalculatorNarration`
   exposes deterministic view/modifier/focus titles and usages for widget and badge.
 
-## Deferred-surface dependency index
+## Related features
 
-The detailed sections below define the tabs, items, and use of each planned surface. This index
-records the prerequisite subsystem and confirms the visual gate without repeating each item list.
+- [Menus and mathematical functions](math-menus.md), [CATALOG](catalog.md) and [RCL](recall.md)
+- [Lists and editing](editing-and-lists.md), [statistics](statistics.md) and [distributions](distributions.md)
+- [Matrices, editor and grid shortcut](matrices.md)
+- [Graphs, tables and plot settings](graph-views.md), [graph analysis](graph-calc.md) and [modes](screens-and-modes.md)
+- [Numeric Solver](numerical-solving.md) and [piecewise functions](piecewise.md)
+- [Unavailable apps, programs and related menus](apps-programs-vars.md)
 
-| Surface | Required foundation | Visual-review rule |
-|---|---|---|
-| STAT EDIT/CALC/TESTS | Lists first; statistics and parameter validation per operation | Review the list editor, each menu, and each parameter wizard separately |
-| MATH/NUM/CMPLX/PROB/FRAC | Evaluator primitives; MathPrint only for templates that need it | Review tabs, unavailable rows, and every template before exposure |
-| APPS | A deliberately designed application storage and lifecycle, or an explicit unsupported decision | First review the empty state; review launching only after the subsystem exists |
-| PRGM EXEC/EDIT/NEW and command tabs | Program and string storage, editor, interpreter, and I/O model | Review program lists, editor states, and command tabs separately |
-| VARS/Y-VARS and F4 YVAR | Only typed variables backed by an implemented memory/graph domain | Review category tabs, unavailable rows, and selection return behavior |
-| STAT PLOT | Stable lists and graph-plot rendering | Configuration plus Scatter/Line rendering are reviewed and implemented; distribution renderers remain separately gated |
-| TBLSET and TABLE | Table settings/evaluation using graph functions | Approved and implemented with signed Auto rows, Auto/Ask entry, scrolling, editable Y headers, and error cells |
-| FORMAT | Graph renderer support for every option shown | Do not display decorative settings that have no runtime effect |
-| Graph CALC | Numerical methods and interaction state | Implemented: [CALC on the graph](graph-calc.md) |
-| INS indicator | Insert/overwrite editor state | Reviewed and implemented as a blinking underscore cursor in insert mode |
-| A-LOCK indicator | General scalar Alpha input | Reviewed and implemented 2026-07-26 |
-| LINK | A safe transfer format and local or remote transport | Review SEND and RECEIVE only after the transport is defined |
-| LIST | Typed list values, storage, evaluator operations, and editor | Review NAMES/OPS/MATH and list-editor states separately |
-| TEST/LOGIC/CONDITIONS | Relational and numeric-Boolean evaluator support | Reviewed and implemented; CONDITIONS serves [piecewise functions](piecewise.md) |
-| ANGLE | Angle tokens/conversions and current angle-mode semantics | Reviewed; all eight rows implemented |
-| DRAW/POINTS/STO | Graph overlay state plus picture/GDB storage for STO | Review drawing interactions separately from storage menus |
-| DISTR/DRAW | Numerically validated distribution functions; graph shading for DRAW | Numeric tab [implemented](distributions.md); shading separate |
-| MATRIX | [Typed matrices](matrices.md), storage, editor | NAMES/MATH/EDIT implemented; templates remain |
-| RCL | Typed scalars, lists, Y functions, Window/Zoom | Implemented for these: [RCL](recall.md); each later domain adds its own |
-| MEM | Persistence ownership and recovery behavior for each item | Review reporting, confirmation, destructive, archive, and grouping flows separately |
-| OFF/ON | LCD power state distinct from overlay visibility | Review wake, cancellation, header, and inventory reopen behavior |
-| F1/F2/F3/F4 and Alpha fraction template | Approved token/template primitives; matrices for F3 | F1–F4 and the direct Alpha fraction shortcut are implemented |
-| F5 SPECIAL | A specific implemented context such as graph interaction or program editing | Define that context's exact items here, then review it before implementation |
-| Numeric Solver / Alpha Enter SOLVE | Solver domain and screen | [Implemented](numerical-solving.md); SOLVE does nothing elsewhere |
-
+The [feature summary](../../FEATURE_STATUS.md) lists release-wide limitations.

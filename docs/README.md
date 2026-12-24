@@ -1,12 +1,13 @@
-# Documentation
+# MI-84 documentation
 
-How MI-84 behaves and how it is built. The references describe the mod, not a complete TI-84.
+Start with the installation and controls in the README. Use the references below for exact entry
+rules, menu behavior and known differences. They describe MI-84, rather than every TI-84 feature.
 
 ## Using the mod
 
-- [What the mod does, controls, limitations](../README.md)
-- [What is included, partial or left out](../FEATURE_STATUS.md)
-- [Changes by version](../CHANGELOG.md)
+- [Installation, controls and overview](../README.md)
+- [Supported features and limitations](../FEATURE_STATUS.md)
+- [Release history and upgrade notes](../CHANGELOG.md)
 
 ## Keys and entry
 
@@ -46,13 +47,16 @@ How MI-84 behaves and how it is built. The references describe the mod, not a co
 
 ## Code
 
-- [Layers and rules for changes](../ARCHITECTURE.md)
+- [Architecture and contribution guidelines](../ARCHITECTURE.md)
 - [What each source file does](source-map.md)
 - [Fonts, their licenses and how to rebuild them](typography.md)
 - [Typed values, errors and tokens](reference/values-and-tokens.md)
 
-## Sources named in the references
+## Reference sources
 
 - **TI-RG-CE**: TI-84 Plus CE Reference Guide, listed by TI for OS 5.7.
 - **TI-GSG-CE-570**: Getting Started with the TI-84 Plus CE, OS 5.7.0 (2023).
-- **The simulator**: https://ti84calc.com/ti84. Its OS version is unknown, and nothing was compared with a physical calculator.
+- **Simulator**: https://ti84calc.com/ti84. Its OS version is unknown. Simulator observations do not
+  establish physical-calculator compatibility.
+
+The individual references identify which source supports a behavior and call out differences.

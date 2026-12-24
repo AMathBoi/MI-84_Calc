@@ -1,6 +1,6 @@
 # Fraction answers
 
-R1D1 contract for fraction results, `►Frac` / `►Dec` / `►F↔D` / `►n/d↔Un/d`, and MODE **Fraction Type** and
+Fraction results, `►Frac` / `►Dec` / `►F↔D` / `►n/d↔Un/d`, and MODE **Fraction Type** and
 **Answers**. Template entry: [Alpha functions](alpha-functions.md). Paths: [source map](../source-map.md).
 
 ## A fraction is only a way to show a value
@@ -57,7 +57,7 @@ DIVIDE BY 0. `n/d` still accepts any real or complex values.
 
 Up and Enter reuse a shown fraction as a template. A copy that does not fit its [line](editing-and-lists.md#long-lines-and-limits) is not inserted.
 
-## Evidence and known differences
+## Sources and known differences
 
 Compared with the ti84calc.com simulator (OS unknown). Guides:
 TI-GSG-CE-570 printed 16–25 and TI-RG-CE entries.
@@ -71,7 +71,3 @@ TI-GSG-CE-570 printed 16–25 and TI-RG-CE entries.
 - The simulator accepts conversions inside Y=. MI-84 keeps them on Home.
 - The guide says a fractional `U` may be converted; the simulator and MI-84 report SYNTAX.
 - TI writes `◄►`; MI-84 uses the bundled `↔`.
-
-Ledger rows covered for scalars, not promoted: `CAT-TO-FRAC-01`, `CAT-TO-DEC-01`, `CAT-FRAC-DEC-TOGGLE-01`,
-`CAT-TO-N-D-UN-D-01`, `CAT-N-OVER-D-01`, `CAT-UN-OVER-D-01`, `MODE-FRACTION-TYPE-01`, `MODE-ANSWERS-01` (Home only),
-`MENU-MATH-FRAC-01`, `MENU-FRAC-SHORTCUT-01`, `FLOW-KEY-ND-TEMPLATE-01`.

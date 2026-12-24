@@ -1,6 +1,6 @@
 # CALC on the graph
 
-[Reference index](../../BUTTON_REFERENCE.md). R4B contract for `2nd [CALC]`. Which functions are used, TRACE and TABLE are in
+[Reference index](../../BUTTON_REFERENCE.md). Use `2nd [CALC]` for graph analysis. Function selection, TRACE and TABLE are described in
 [graph views](graph-views.md). Status is in [the matrix](../../BUTTON_MATRIX.md).
 
 ## Items

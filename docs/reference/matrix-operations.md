@@ -1,6 +1,6 @@
 # Matrix operations
 
-R2D contract for matrix arithmetic, MATRIX MATH and list conversions. Values, names, the editor and
+Matrix arithmetic, MATRIX MATH and list conversions. Values, names, the editor and
 files: [matrices](matrices.md). Owners: `CalculatorMatrixOperations` (arithmetic), `ScalarExpressionParser`
 (grammar), `CalculatorStoreCommands` (commands that only store).
 

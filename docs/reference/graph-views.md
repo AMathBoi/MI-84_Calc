@@ -5,7 +5,7 @@ planned rows are not implementation claims. Current status is in [the matrix](..
 
 ## Functions
 
-R4A contract for MODE `Function`; [pairs and polar functions](parametric-and-polar.md) differ as said there. Plot size, ΔX, splits: [screens and modes](screens-and-modes.md). Y= has ten functions, `Y₁`–`Y₉` and `Y₀` last. Each is on or off and has a color and a line. A function is
+MODE `Function` behavior is described here; see [parametric and polar graphs](parametric-and-polar.md) for the other graph types. Plot size, ΔX, splits: [screens and modes](screens-and-modes.md). Y= has ten functions, `Y₁`–`Y₉` and `Y₀` last. Each is on or off and has a color and a line. A function is
 **used** when it is on and not empty: `YEqualsMemory.used()` decides that alone for GRAPH, TRACE, ZoomFit and TABLE. One that is off still
 has its value in expressions. With none used GRAPH is empty, ZoomFit leaves the window, TABLE shows X and TRACE a free cursor.
 

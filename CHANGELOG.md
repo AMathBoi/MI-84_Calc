@@ -4,73 +4,61 @@ Notable changes to MI-84 Calculator.
 
 ## 1.0 - 2026-12-23
 
-The Block Classic GUI redesign and a much larger calculator, for Minecraft 1.21.1 Fabric (Java 21,
-client-only). Files saved by 0.3 still work.
+A redesigned calculator interface and expanded mathematics tools for Minecraft 1.21.1 Fabric.
+Requires Java 21. This is a client-side mod; existing 0.3 save files still load.
 
-### Added
+### Interface and controls
 
-- **Block Classic shell and pixel typography**: 160×332 shell in three colorways (**White**, **Black**,
-  **Graphite**), 142×84 LCD, custom 7/5/4-unit pixel LCD fonts, version readout, key
-  focus rings, press feedback, and static modifier legends.
-- **Dedicated screen and sidecar**: Shared `CalculatorSession` from gameplay (`H`) or beside the
-  inventory (`H` or pixel badge), dedicated fallback when tight, whole-pixel scaling,
-  clamped drag/resize, and v1 persistent UI preferences (`mi84_calc_ui_preferences.txt`).
-- **Focused computer-keyboard entry and editing**: Typed input for digits, numpad,
-  operators, brackets, `X`, Alpha `A`–`Z` (before colliding letter
-  bindings while focused in Alpha/A-LOCK), arrows, `Delete` and token-aware `Backspace`,
-  plus rebindable shortcuts (`F6` 2nd, `F7` Alpha, `Home` Quit, and optional view/clear keys) with
-  chat/recipe-search isolation.
-- **Toolbar, Help, Hints, Settings, Accessibility**: Toast-safe collapsible toolbar with tooltips, `Tab`/`Shift+Tab`
-  focus (`Entry` → `Keypad` → `Toolbar`), 2-tab Help (`Quick Start`, `All Controls`, `Key Binds...`),
-  `Focused` tag, key hints, 3-tab Settings (`Theme`/`Layout`/`Input`),
-  `Reduce Motion`, optional `Quiet` click sound (`OFF`), and narration.
-- **Calculus**: `nDeriv(`, `fnInt(`, `Σ(`, `fMin(`, `fMax(`, `solve(`; ON/Clear stops them.
-- **Numeric Solver** (MATH `C`): solves `E1=E2` for a variable.
-- **Templates**: calculus, `piecewise(`; CONDITIONS menu.
-- **Random numbers**: `rand`, `randInt(` and three more; `seed→rand`.
-- **CATALOG** (`2nd+0`): 187 commands, help and `sinh`–`tanh⁻¹`.
-- **Raised exponents** for `^`, `e^(`, `10^(`; Right leaves them.
-- **Fractions, DMS**: `►Frac`, `►Dec`, toggles, MODE Answers/Type; `30°15'30"`, `►DMS`.
-- **Long entries**: Home and boxes hold 200 characters, scroll or wrap; a key that does not fit says so.
-- **Lists**: math, `L1(n)`, commands.
-- **Statistics**: 1/2-Var Stats and 11 regressions.
-- **DISTR**: 17 functions, 4 shades.
-- **Y=**: `Y0`, On/Off, colors, 4 line styles. **CALC** (`2nd+TRACE`).
-- **MODE**: parametric, polar and split-screen graphs, Classic; `PolarGC`.
-- **Matrices** (`2nd+x⁻¹`, `F3`): `[A]`–`[J]`, literals, editor, arithmetic, MATRIX MATH.
-- **Complex numbers**: `re^(θi)` mode and the CMPLX menu; `i` works in every mode.
-- **RCL** (`2nd+STO→`): copies a stored value or function text.
+- New Block Classic shell in White, Black and Graphite, with Pixel or Clean text.
+- Dedicated calculator screen and a docked view for Survival and Creative inventories. The docked
+  view opens as a separate screen when there is not enough room.
+- Keyboard entry, rebindable shortcuts, keyboard navigation of all 50 keys and the toolbar,
+  token-aware Backspace, and a visible focus label.
+- Dragging, whole-pixel resizing and saved layout preferences; collapsible toolbar, Help and Settings.
+- Key hints, narration support, reduced motion and optional quiet key clicks, off by default.
+- Calculator and badge clicks preserve carried inventory stacks. Inventory search keeps keyboard
+  input when the calculator is unfocused.
 
-### Changed
+### Mathematics and data
 
-- `(−)` types a short raised sign: `5(−)2` is -10.
-- Results show at most 10 digits; stores keep all.
-- A list too long for Home ends in `...`.
-- TRACE and CALC keep the plot size.
-- Enter on a blank line repeats the last entry; menus wrap; typing replaces a WINDOW value.
-- The pixel badge, `H` and sidecar work in the Creative inventory; badge clicks work with a carried stack.
-- Calculator and badge clicks never drop a carried stack.
-- No card on hover; a header tag replaces the blue focus outline; toolbar clicks keep typing focus.
-- Mode rows wrap; plot inks have high contrast.
-- Loads on Minecraft 1.21.1 only, not on later versions.
+- Numerical derivatives, integrals and sums; minimum, maximum and root functions; Numeric Solver.
+  ON or Clear stops a long calculation.
+- Structured calculus and piecewise templates, raised exponents and longer entries: up to
+  200 characters on Home, in Y= and in template boxes.
+- Matrices `[A]`–`[J]`, an editor, arithmetic, matrix functions and MathPrint grid entry through
+  Alpha → F3 (Zoom).
+- List arithmetic, element access, list commands, ranges and frequency lists.
+- 1-Var and 2-Var Stats, 11 regression models, saved statistics results, and 17 probability
+  distribution functions with entry forms and four graph-shading commands.
+- Ten Y functions, six parametric pairs and six polar functions, with color and line settings.
+  Graph CALC provides value, zero, minimum, maximum, intersect, derivative and integral tools.
+- Horizontal and Graph-Table split screens, Classic entry, graph order and additional mode commands.
+- Additional random-number functions and saved seed state, complex-number tools, fraction and
+  DMS conversions, expanded RCL, and a CATALOG with help for 187 supported commands.
 
-### Fixed
+### Corrections and behavior changes
 
-- `1.+5` keeps its operator, `X=A` its `A`; Home `→` stores lists (`{1,2,3}→L1`) and STAT→Edit shows them.
-- `5²^3` is 15625; `Y₁(3)` is the value at 3; `(-8)^(1/3)` is -2.
-- `30°15` is an error.
-- ZoomStat fits plots; Right leaves `√`; `STO→` stores Ans.
-- Home errors name their type and offer `1:Quit` and `2:Goto`.
-- A fraction in WINDOW no longer covers other rows.
-- Complex results keep tiny parts: `i²` is `-1+0i`.
-- `0^0` is `DOMAIN`; `nPr`/`nCr` are infix; `!` accepts halves from `-0.5` up.
+- `(−)` inserts a short raised negative sign at the cursor. `5(−)2` now gives −10 instead of −52.
+- `Y₁(3)` evaluates the stored function at 3 instead of multiplying its value by 3.
+- Corrected postfix powers such as `5²^3` and real odd roots such as `(-8)^(1/3)`.
+- Expressions can omit trailing closing brackets where supported; malformed entries show a typed
+  error with Quit and Goto options.
+- Full entry fields report that a key was refused instead of silently ignoring it.
+- Fractions no longer overlap adjacent WINDOW rows or lose their denominator in the TABLE footer.
+- Mismatched stat-plot list lengths report DIMENSION MISMATCH; ZoomStat fits the plotted data.
+- Results display up to 10 significant digits while stored values retain the engine's precision.
+- Fixed calculation-cancellation tests so their results do not depend on machine speed.
+- Restricted the Minecraft dependency to 1.21.1, the version this release targets.
 
-### Known limitations
+### Limitations and upgrade notes
 
-- No sequence graphs, statistics tests, programs, apps, linking or `[deferred]` plots.
-- Verified from 1280×720 to 2560×1440 at GUI scales 2–4, not below.
-- Toasts may cover a docked header.
-- Not checked: sound, GPU.
+- Programs, apps, finance, statistical inference, sequence graphs and TI file transfers are not
+  included. Stat plots render Scatter and Line only.
+- Older versions truncate saved Y= equations longer than 31 characters. Back up calculator files
+  before downgrading.
+- Display checks cover selected GUI scales 2–4 at 1280×720 through 2560×1440. Smaller windows and
+  GUI scale 1 have not been verified; tutorial toasts can cover part of a docked header.
+- Audible sound, screen-reader playback and desktop GPU performance have not been verified.
 
 ## 0.3 - 2026-08-04
 

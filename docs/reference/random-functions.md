@@ -1,6 +1,6 @@
 # Random functions
 
-R2B contract for `rand`, `randInt(`, `randNorm(`, `randBin(` and `randIntNoRep(`. Keys: [math menus](math-menus.md#prob).
+Behavior of `rand`, `randInt(`, `randNorm(`, `randBin(` and `randIntNoRep(`. Keys: [math menus](math-menus.md#prob).
 Lists: [editing and lists](editing-and-lists.md). Errors: [Home errors](home-errors.md).
 
 ## Functions

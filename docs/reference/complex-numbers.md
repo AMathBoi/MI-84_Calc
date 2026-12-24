@@ -70,6 +70,3 @@ TI-RG-CE entries for each function and Type error. This is not blanket parity:
 - A list keeps its real elements plain beside complex ones. [List arithmetic](list-arithmetic.md) is real only:
   complex lists in an operation or a store report `MI-84: LIST FORM`.
 - Overflow starts near 1E308 for Double functions, not at 1E100.
-
-Ledger rows covered for scalars, not promoted: `CAT-CONJ-01`, `CAT-REAL-01`, `CAT-IMAG-01`, `CAT-ANGLE-01`,
-`CAT-ABS-02`, `CAT-TO-RECT-01`, `CAT-TO-POLAR-01`, `MODE-COMPLEX-01`.

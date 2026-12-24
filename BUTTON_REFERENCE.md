@@ -1,9 +1,9 @@
 # MI-84 button reference
 
-Read only the affected domain below. [BUTTON_MATRIX.md](BUTTON_MATRIX.md) owns the current
-50-key/layer contract; [FEATURE_STATUS.md](FEATURE_STATUS.md) owns public feature summaries.
-These references preserve detailed 0.3 behavior and older intended surfaces, including deferred
-ones. They are not proof of TI hardware parity.
+These pages explain key behavior, menus and expression entry. The [button matrix](BUTTON_MATRIX.md)
+lists the current status of each key and modifier layer; [Feature Status](FEATURE_STATUS.md) gives
+an overview. Some pages describe unavailable menu entries so you can distinguish them from working
+features. The references do not establish complete TI-84 or hardware compatibility.
 
 - [Input And Dependencies](docs/reference/input-and-dependencies.md)
 - [Scalar Entry](docs/reference/scalar-entry.md)
