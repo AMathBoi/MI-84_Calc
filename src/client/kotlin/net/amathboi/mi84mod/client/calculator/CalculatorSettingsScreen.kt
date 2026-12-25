@@ -4,6 +4,8 @@ import kotlin.math.max
 import kotlin.math.min
 import net.amathboi.mi84mod.client.calculator.controller.CalculatorSession
 import net.amathboi.mi84mod.client.calculator.input.CalculatorKeyLayout
+import net.amathboi.mi84mod.client.calculator.ui.CalculatorAutoRule
+import net.amathboi.mi84mod.client.calculator.ui.CalculatorBadgeCorner
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorClickSound
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorColorway
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorDock
@@ -13,6 +15,7 @@ import net.amathboi.mi84mod.client.calculator.ui.CalculatorTypography
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorUiPreferences
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.components.Button
+import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen
 import net.minecraft.network.chat.Component
@@ -157,11 +160,12 @@ class CalculatorSettingsScreen(
                 preferences.update {
                     val values = CalculatorDock.entries
                     val next = values[(values.indexOf(it.dock) + 1) % values.size]
-                    it.copy(dock = next)
+                    it.copy(dock = next, autoRule = CalculatorAutoRule.MORE_SPACE)
                 }
-                dockButton.message = dockLabel()
+                refreshDock(dockButton)
             }.bounds(left, top, columnWidth, BUTTON_HEIGHT).build()
         )
+        refreshDock(dockButton)
         top += BUTTON_HEIGHT + BUTTON_GAP
 
         sizeButton = addRenderableWidget(
@@ -172,12 +176,25 @@ class CalculatorSettingsScreen(
         )
         top += BUTTON_HEIGHT + BUTTON_GAP
 
+        val badgeWidth = min(82, (columnWidth - BUTTON_GAP) / 2)
         badgeButton = addRenderableWidget(
             Button.builder(badgeLabel()) {
                 preferences.update { it.copy(badgeVisible = !it.badgeVisible) }
                 badgeButton.message = badgeLabel()
-            }.bounds(left, top, columnWidth, BUTTON_HEIGHT).build()
+            }.bounds(left, top, badgeWidth, BUTTON_HEIGHT).build()
         )
+        badgeButton.setTooltip(Tooltip.create(Component.translatable("mi84_calc.settings.badge.tooltip")))
+        lateinit var cornerButton: Button
+        cornerButton = addRenderableWidget(
+            Button.builder(badgeCornerLabel()) {
+                preferences.update {
+                    val corners = CalculatorBadgeCorner.entries
+                    it.copy(badgeCorner = corners[(corners.indexOf(it.badgeCorner) + 1) % corners.size])
+                }
+                cornerButton.message = badgeCornerLabel()
+            }.bounds(left + badgeWidth + BUTTON_GAP, top, columnWidth - badgeWidth - BUTTON_GAP, BUTTON_HEIGHT).build()
+        )
+        cornerButton.setTooltip(Tooltip.create(Component.translatable("mi84_calc.settings.badge.tooltip")))
         top += BUTTON_HEIGHT + BUTTON_GAP
 
         lateinit var toolbarButton: Button
@@ -189,12 +206,24 @@ class CalculatorSettingsScreen(
         )
         top += BUTTON_HEIGHT + BUTTON_GAP
 
+        val resetWidth = min(82, (columnWidth - BUTTON_GAP) / 2)
+        lateinit var modControlsButton: Button
+        modControlsButton = addRenderableWidget(
+            Button.builder(modControlsLabel()) {
+                preferences.update { it.copy(avoidModControls = !it.avoidModControls) }
+                modControlsButton.message = modControlsLabel()
+            }.bounds(left, top, columnWidth - resetWidth - BUTTON_GAP, BUTTON_HEIGHT)
+                .tooltip(Tooltip.create(Component.translatable("mi84_calc.settings.avoid_mod_controls.tooltip")))
+                .build()
+        )
         addRenderableWidget(
             Button.builder(Component.translatable("mi84_calc.settings.reset_layout")) {
                 preferences.update { it.resetLayout() }
-                dockButton.message = dockLabel()
+                refreshDock(dockButton)
                 sizeButton.message = sizeLabel()
-            }.bounds(left, top, columnWidth, BUTTON_HEIGHT).build()
+            }.bounds(left + columnWidth - resetWidth, top, resetWidth, BUTTON_HEIGHT)
+                .tooltip(Tooltip.create(Component.translatable("mi84_calc.settings.reset_layout.tooltip")))
+                .build()
         )
         return presentationButton
     }
@@ -310,10 +339,20 @@ class CalculatorSettingsScreen(
         Component.translatable("mi84_calc.settings.presentation.${preferences.preferences.preferredPresentation.id}")
     )
 
-    private fun dockLabel(): Component = Component.translatable(
-        "mi84_calc.settings.dock",
-        Component.translatable("mi84_calc.settings.dock.${preferences.preferences.dock.name.lowercase()}")
-    )
+    private fun dockLabel(): Component =
+        Component.translatable("mi84_calc.settings.dock", Component.translatable(dockKey()))
+
+    private fun dockKey(): String {
+        val current = preferences.preferences
+        val movedInVersion10 =
+            current.dock == CalculatorDock.AUTO && current.autoRule == CalculatorAutoRule.VERSION_1_0
+        return "mi84_calc.settings.dock." + if (movedInVersion10) "auto_1_0" else current.dock.name.lowercase()
+    }
+
+    private fun refreshDock(button: Button) {
+        button.message = dockLabel()
+        button.setTooltip(Tooltip.create(Component.translatable("${dockKey()}.tooltip")))
+    }
 
     private fun sizeLabel(): Component {
         val scale = preferences.preferences.pixelScale
@@ -328,6 +367,11 @@ class CalculatorSettingsScreen(
     private fun badgeLabel(): Component =
         toggleLabel("mi84_calc.settings.badge", preferences.preferences.badgeVisible)
 
+    private fun badgeCornerLabel(): Component = Component.translatable(
+        "mi84_calc.settings.badge_corner",
+        Component.translatable("mi84_calc.settings.badge_corner.${preferences.preferences.badgeCorner.id}")
+    )
+
     private fun toolbarLabel(): Component = Component.translatable(
         "mi84_calc.settings.toolbar",
         Component.translatable(
@@ -338,6 +382,9 @@ class CalculatorSettingsScreen(
             }
         )
     )
+
+    private fun modControlsLabel(): Component =
+        toggleLabel("mi84_calc.settings.avoid_mod_controls", preferences.preferences.avoidModControls)
 
     private fun soundLabel(): Component = Component.translatable(
         "mi84_calc.settings.click_sound",

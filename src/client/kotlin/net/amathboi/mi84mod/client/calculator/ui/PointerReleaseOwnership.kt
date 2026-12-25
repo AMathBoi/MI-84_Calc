@@ -11,6 +11,8 @@ class PointerReleaseOwnership {
         if (ownedByCalculator) ownedButtons.add(button) else ownedButtons.remove(button)
     }
 
+    fun isOwned(button: Int): Boolean = button in ownedButtons
+
     /** True when this release belongs to a calculator-owned press and must not reach vanilla. */
     fun consumeRelease(button: Int): Boolean = ownedButtons.remove(button)
 }

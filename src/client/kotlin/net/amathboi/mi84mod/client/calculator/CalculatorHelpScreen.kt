@@ -152,7 +152,7 @@ class CalculatorHelpScreen(
         }
     }
 
-    /** Two columns: general and fixed keyboard keys on the left, calculator view shortcuts on the right. */
+    /** Two columns: general and fixed keyboard keys on the left, view shortcuts and the mouse on the right. */
     private fun renderControls(
         guiGraphics: GuiGraphics,
         left: Int,
@@ -164,7 +164,7 @@ class CalculatorHelpScreen(
         val columnWidth = (contentWidth - COLUMN_GAP) / 2
         val columns = listOf(
             CalculatorHelpContent.generalRows(bindings) + CalculatorHelpContent.keyboardRows(),
-            CalculatorHelpContent.viewRows(bindings)
+            CalculatorHelpContent.viewRows(bindings) + CalculatorHelpContent.mouseRows()
         )
         val rowHeight = contentHeight / columns.maxOf { it.size }
         columns.forEachIndexed { column, rows ->

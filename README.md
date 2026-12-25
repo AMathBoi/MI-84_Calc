@@ -1,15 +1,15 @@
 # MI-84 Calculator
 
-A TI-84-style graphing calculator for Minecraft. Open it while you play or dock it beside your
-inventory, then use the on-screen keys or your keyboard to calculate, graph and work with data.
+A TI-84-style graphing calculator for Minecraft. Solve an expression, plot a graph or work with
+matrices using the on-screen keys or your keyboard. Open it in its own screen or beside your inventory.
 
-**Version 1.0** · Minecraft **1.21.1** · **Fabric** · Client-side only
+**Version 1.1** · Minecraft **1.21.1** · **Fabric** · Client-side only
 
-[Download v1.0](https://github.com/AMathBoi/MI-84_Calc/releases/tag/v1.0) ·
+[Download v1.1](https://github.com/AMathBoi/MI-84_Calc/releases/tag/v1.1) ·
 [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) ·
 [Report a bug](https://github.com/AMathBoi/MI-84_Calc/issues)
 
-![MI-84 showing a fraction, a root and a matrix](docs/images/home-v1.0.png)
+![MI-84 showing a fraction, a root and a matrix](docs/images/home-v1.1.png)
 
 ## Install
 
@@ -17,7 +17,7 @@ You need Java 21, Minecraft 1.21.1 and Fabric Loader 0.19.2 or newer.
 
 1. Install [Fabric API](https://modrinth.com/mod/fabric-api) and
    [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) for Minecraft 1.21.1.
-2. Download `mi84_calc-1.0.jar` from the [release page](https://github.com/AMathBoi/MI-84_Calc/releases/tag/v1.0).
+2. Download `mi84_calc-1.1.jar` from the [release page](https://github.com/AMathBoi/MI-84_Calc/releases/tag/v1.1).
 3. Put all three mod JARs in your Minecraft profile's `mods` folder. Remove any older MI-84 JAR.
 4. Launch the game and press **H**.
 
@@ -27,8 +27,8 @@ are not supported by this release.
 ## Get started
 
 Press **H** during gameplay to open the calculator. In a Survival or Creative inventory, press **H**
-or click the calculator badge at the bottom left. It docks beside the inventory when there is room;
-otherwise it opens a separate calculator screen.
+or click the calculator badge, which starts at the bottom left. The calculator opens on the side
+with more room. If neither side fits, it opens in its own screen.
 
 Click the calculator before typing in the inventory view. The **Focused** label shows that it has
 your keyboard input. Click outside it or press **Escape** to return input to Minecraft. On Creative's
@@ -46,8 +46,9 @@ Search tab, use the badge to open it: **H** types into the search box there.
 | Tab / Shift+Tab | Move focus between entry, keypad and toolbar |
 
 Shortcuts are rebindable in Minecraft's Controls menu. Open **Help** from the side toolbar for the
-full controls. Drag the header to move the calculator; use **Settings** to change its size, dock
-side, colorway or font. Settings also offers key hints, narration support, reduced motion and an
+full controls. Drag the header or use **Swap Side** to keep the calculator on your chosen side.
+**Reset Layout** restores automatic placement. Use **Settings** to change its size, dock side, badge corner, colorway
+or font. Settings also offers key hints, narration support, reduced motion and an
 optional quiet key click.
 
 ## What you can do
@@ -64,12 +65,21 @@ optional quiet key click.
   functions and a CATALOG with command help.
 - **Keep your work:** history, variables, equations, lists, matrices and settings save between sessions.
 
-![Function graph with Trace](docs/images/graph-v1.0.png)
+![Function graph with Trace](docs/images/graph-v1.1.png)
 
 The Block Classic shell comes in White, Black and Graphite. Choose Pixel text or the bundled
 Clean font independently of the colorway.
 
-![Settings with a colorway preview](docs/images/settings-v1.0.png)
+![Layout settings with a live preview](docs/images/settings-v1.1.png)
+
+## Inventory mod compatibility
+
+Version 1.1 adds support for inventory mods including **JEI, REI and EMI**. Their item lists leave
+room for the calculator, and its layout accounts for supported mods' buttons, tabs and extra slots.
+These mods are optional. See the [full list of tested mods](docs/mod-compatibility.md) for versions,
+test coverage and any layout restrictions.
+
+![Calculator beside the Survival inventory, with the JEI item list on the other side](docs/images/jei-v1.1.png)
 
 ## Limits and compatibility
 
@@ -80,12 +90,13 @@ render Scatter and Line only. See [Feature Status](FEATURE_STATUS.md) for detail
 Home, Y= and template entries hold up to 200 characters; cells and solver sides hold 31, and WINDOW
 values hold 16. An entry that does not fit is refused with an on-screen notice.
 
-When upgrading from an older version:
+Upgrading from 1.0 preserves your saved work and layout. A calculator you previously moved keeps
+its old placement rule until you move it again or reset the layout. When upgrading from an older version:
 
 - `(−)` now inserts a negative sign at the cursor: `5(−)2` gives −10. It no longer flips the number
   you just typed. In MathPrint, press Right to leave a raised exponent before continuing the expression.
 - `Y₁(3)` evaluates the stored function at 3; older versions treated it as multiplication.
-- Existing save files load in 1.0. Back up your profile's calculator files in `config/` before
+- Existing save files still load. Back up your profile's calculator files in `config/` before
   downgrading: older versions truncate Y= equations longer than 31 characters.
 
 The interface has been checked at 1280×720 through 2560×1440 using GUI scales 2–4 in selected

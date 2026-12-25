@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Generate the Block Classic calculator shell texture and LCD bitmap fonts.
 
-Source of truth for the original glyph tables and geometry is the selected mockup
-`docs/plans/default-calculator.html` (Opus Block Classic). This script ports those tables and the
-measured layout (160x332 GUI units, 142x84 LCD) to Minecraft resources at one texel per GUI unit:
+The original glyph tables and geometry come from the design mockup of the Block Classic shell.
+This script ports those tables and the measured layout (160x332 GUI units, 142x84 LCD) to
+Minecraft resources at one texel per GUI unit:
 
   assets/mi84_calc/textures/calculator/block_classic{,_black,_graphite}.png
                                                            static shell per colorway (White default)

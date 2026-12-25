@@ -3,7 +3,12 @@
   "package": "net.amathboi.mi84mod.mixin.client",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "CreativeModeInventoryScreenMixin"
+    "AbstractContainerScreenAccessor",
+    "AbstractContainerScreenMixin",
+    "CreativeModeInventoryScreenMixin",
+    "KeyboardHandlerMixin",
+    "MouseHandlerMixin",
+    "RecipeBookComponentAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

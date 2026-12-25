@@ -76,6 +76,9 @@ object CalculatorHelpContent {
         row("Alpha Modifier", bindings.alphaModifier)
     )
 
+    /** Arranging the calculator with the mouse. */
+    fun mouseRows(): List<HelpBindingRow> = listOf(HelpBindingRow("Move, Keep Side", "Drag header", false))
+
     /** Rebindable shortcuts to calculator views and actions. */
     fun viewRows(bindings: CalculatorBindingLabels): List<HelpBindingRow> = listOf(
         row("Home / Quit", bindings.quitToHome),

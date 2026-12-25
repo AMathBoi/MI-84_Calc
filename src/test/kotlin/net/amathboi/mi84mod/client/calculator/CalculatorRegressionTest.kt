@@ -14,10 +14,12 @@ import kotlin.math.hypot
 import kotlin.math.round
 import kotlin.math.sin
 import kotlin.math.sqrt
+import net.minecraft.client.gui.screens.Screen
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertSame
@@ -45,6 +47,8 @@ import net.amathboi.mi84mod.client.calculator.ui.CalculusTemplateState
 import net.amathboi.mi84mod.client.calculator.ui.TemplatePlace
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorBindingLabels
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorCatalog
+import net.amathboi.mi84mod.client.calculator.ui.CalculatorAutoRule
+import net.amathboi.mi84mod.client.calculator.ui.CalculatorBadgeCorner
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorClickSound
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorColorway
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorDock
@@ -81,6 +85,8 @@ import net.amathboi.mi84mod.client.calculator.ui.MatrixResultCell
 import net.amathboi.mi84mod.client.calculator.ui.LcdPlotInk
 import net.amathboi.mi84mod.client.calculator.ui.PieceCountState
 import net.amathboi.mi84mod.client.calculator.ui.PiecewiseTemplateState
+import net.amathboi.mi84mod.client.calculator.ui.SidecarInput
+import net.amathboi.mi84mod.client.compat.InvMoveModule
 import net.amathboi.mi84mod.client.calculator.ui.SolverScreen
 import net.amathboi.mi84mod.client.calculator.ui.StatPlotScreen
 
@@ -2951,7 +2957,10 @@ class CalculatorRegressionTest {
         val ownership = PointerReleaseOwnership()
         // Calculator-owned left press: its release must not reach vanilla (would throw a carried stack).
         ownership.press(0, ownedByCalculator = true)
+        assertTrue(ownership.isOwned(0))
+        assertFalse(ownership.isOwned(1))
         assertTrue(ownership.consumeRelease(0))
+        assertFalse(ownership.isOwned(0))
         assertFalse(ownership.consumeRelease(0), "ownership is consumed by the matching release")
         // A different button's release never cancels or clears the owned gesture.
         ownership.press(0, ownedByCalculator = true)
@@ -2963,6 +2972,84 @@ class CalculatorRegressionTest {
         assertFalse(ownership.consumeRelease(1))
         ownership.press(0, ownedByCalculator = false)
         assertFalse(ownership.consumeRelease(0))
+    }
+
+    @Test
+    fun aFocusedCalculatorClaimsItsKeysBeforeOtherModsButNotTheGamesOwn() {
+        fun claims(modifierOnly: Boolean = false, functionKey: Boolean = false, calculatorKey: Boolean = false, gameShortcut: Boolean = false) =
+            SidecarInput.claimsKey(modifierOnly, functionKey, calculatorKey, gameShortcut)
+
+        assertTrue(claims(), "a letter that sorts or drops in another mod is typed")
+        assertTrue(claims(calculatorKey = true))
+        assertFalse(claims(modifierOnly = true), "Shift alone is seen by everybody, so that it cannot stick anywhere")
+        assertFalse(claims(functionKey = true), "function keys the calculator does not use stay with other mods")
+        assertTrue(claims(functionKey = true, calculatorKey = true))
+        assertFalse(claims(gameShortcut = true), "screenshots, full screen, the narrator and F3 combinations keep working")
+        assertFalse(claims(calculatorKey = true, gameShortcut = true))
+    }
+
+    @Test
+    fun onlyKeysThatCloseTheInventoryOrLeaveTheCalculatorReachIt() {
+        // Ctrl+Q would throw the stack under the pointer while the calculator has the focus.
+        assertFalse(SidecarInput.reachesInventory(closesInventory = false, focusKept = true, creativeSearchActive = false))
+        assertTrue(SidecarInput.reachesInventory(closesInventory = true, focusKept = true, creativeSearchActive = false))
+        assertTrue(SidecarInput.reachesInventory(closesInventory = false, focusKept = false, creativeSearchActive = false))
+        listOf(true, false).forEach { kept ->
+            assertFalse(SidecarInput.reachesInventory(closesInventory = true, kept, creativeSearchActive = true))
+        }
+    }
+
+    /** The part of InvMove's public API the calculator implements and calls. */
+    interface MovementModule {
+        enum class Movement { PASS, FORCE_DISABLE }
+        enum class Background { PASS, FORCE_SHOW }
+
+        fun getId(): String
+        fun getTitle(): String = "title of " + getId()
+        fun shouldAllowMovement(screen: Screen?): Movement
+        fun shouldHideBackground(screen: Screen?): Background
+        fun getMovementConfig(): MovementConfig
+        fun getBackgroundConfig(): MovementConfig
+    }
+
+    class MovementConfig(val id: String)
+
+    object MovementRegistry {
+        val modules = mutableListOf<MovementModule>()
+
+        @JvmStatic
+        fun registerModule(module: MovementModule) { modules += module }
+    }
+
+    @Test
+    fun typingInTheCalculatorForbidsWalkingWithAnOpenInventory() {
+        var typing = true
+        InvMoveModule(MovementModule::class.java, MovementConfig::class.java) { typing }.register(MovementRegistry::class.java)
+        val module = MovementRegistry.modules.single()
+        assertEquals(MovementModule.Movement.FORCE_DISABLE, module.shouldAllowMovement(null))
+        typing = false
+        assertEquals(MovementModule.Movement.PASS, module.shouldAllowMovement(null), "the player's own settings decide again")
+        assertEquals(MovementModule.Background.PASS, module.shouldHideBackground(null))
+        assertEquals("mi84_calc", module.getId())
+        assertEquals("title of mi84_calc", module.getTitle(), "methods with a default keep it")
+        assertEquals(listOf("movement", "background"), listOf(module.getMovementConfig().id, module.getBackgroundConfig().id))
+        assertTrue(module in setOf(module))
+        // A version without a needed member is noticed before anything is registered.
+        assertFailsWith<ReflectiveOperationException> { InvMoveModule(Runnable::class.java, MovementConfig::class.java) { true } }
+    }
+
+    @Test
+    fun aPressOnTheCalculatorIsSharedOnlyToReleaseAViewersSearch() {
+        fun press(on: Boolean = true, left: Boolean = true, search: Boolean = false, carrying: Boolean = false) =
+            SidecarInput.press(on, left, search, carrying)
+
+        assertEquals(SidecarInput.Press.CALCULATOR, press())
+        assertEquals(SidecarInput.Press.SHARED, press(search = true))
+        assertEquals(SidecarInput.Press.CALCULATOR, press(left = false, search = true))
+        assertEquals(SidecarInput.Press.CALCULATOR, press(search = true, carrying = true), "a carried stack is never at risk")
+        for (search in listOf(true, false)) for (carrying in listOf(true, false)) {
+            assertEquals(SidecarInput.Press.INVENTORY, press(on = false, search = search, carrying = carrying))
+        }
     }
 
     @Test
@@ -3050,7 +3137,11 @@ class CalculatorRegressionTest {
         )
         assertTrue(malformed.writable)
         assertEquals(
-            CalculatorUiPreferences(sidecarVertical = 1.0, screenHorizontal = 0.0),
+            CalculatorUiPreferences(
+                sidecarVertical = 1.0,
+                screenHorizontal = 0.0,
+                autoRule = CalculatorAutoRule.VERSION_1_0
+            ),
             malformed.preferences
         )
         assertEquals(DecodedUiPreferences(CalculatorUiPreferences(), true), CalculatorUiPreferencesCodec.decode(listOf("garbage")))
@@ -3110,6 +3201,105 @@ class CalculatorRegressionTest {
         assertTrue(CalculatorUiPreferencesCodec.decode(u2File + " helpDismissed = true ").preferences.helpDismissed)
         assertTrue(CalculatorUiPreferencesCodec.decode(u2File + " reduceMotion = true ").preferences.reduceMotion)
         assertEquals(CalculatorClickSound.QUIET, CalculatorUiPreferencesCodec.decode(u2File + " clickSound = QUIET ").preferences.clickSound)
+    }
+
+    /** A complete file as 1.0 wrote it, with the placement lines replaced by [changes]. */
+    private fun version10PreferenceFile(vararg changes: Pair<String, String>): List<String> {
+        val replaced = changes.toMap()
+        return """
+            format=mi84_calc_ui_preferences
+            version=1
+            dock=AUTO
+            pixelScale=auto
+            sidecarDistance=0.0
+            sidecarVertical=0.5
+            screenHorizontal=0.5
+            screenVertical=0.5
+            badgeVisible=true
+            toolbarCollapsed=false
+            colorway=white
+            typography=pixel
+            keyboardInput=true
+            presentation=sidecar
+            hints=true
+            clickSound=off
+            reduceMotion=false
+            helpDismissed=true
+        """.trimIndent().lines().map { line ->
+            val key = line.substringBefore('=')
+            replaced[key]?.let { "$key=$it" } ?: line
+        }
+    }
+
+    @Test
+    fun filesFromVersion10KeepAMovedCalculatorOnItsOldRule() {
+        fun load(lines: List<String>) = CalculatorUiPreferencesCodec.decode(lines).preferences
+        val oldRule = CalculatorAutoRule.VERSION_1_0
+        val moreSpace = CalculatorAutoRule.MORE_SPACE
+
+        // Never moved, including a changed size or a moved dedicated screen: the more-space rule applies.
+        listOf(
+            version10PreferenceFile(),
+            version10PreferenceFile("pixelScale" to "2"),
+            version10PreferenceFile("screenHorizontal" to "1.0", "screenVertical" to "0.0")
+        ).forEach { file ->
+            assertEquals(CalculatorDock.AUTO, load(file).dock)
+            assertEquals(moreSpace, load(file).autoRule, file.toString())
+        }
+        // Moved along either axis: the file does not say on which side, so 1.0's own rule keeps deciding.
+        listOf("sidecarDistance" to "0.4", "sidecarVertical" to "0.1").forEach { offset ->
+            val moved = load(version10PreferenceFile(offset))
+            assertEquals(CalculatorDock.AUTO, moved.dock)
+            assertEquals(oldRule, moved.autoRule, offset.toString())
+        }
+        assertEquals(0.4, load(version10PreferenceFile("sidecarDistance" to "0.4")).sidecarDistance)
+        // The earliest preference files have fewer lines and follow the same rule.
+        val early = listOf("format=mi84_calc_ui_preferences", "version=1", "dock=AUTO", "sidecarDistance=1.0")
+        assertEquals(oldRule, load(early).autoRule)
+        assertEquals(moreSpace, load(early.dropLast(1)).autoRule)
+        // Version 0.3 had no preference file; anything unrecognizable means defaults.
+        assertEquals(CalculatorUiPreferences(), load(emptyList()))
+        // A saved side needs no rule, wherever the calculator was moved.
+        listOf(CalculatorDock.LEFT, CalculatorDock.RIGHT).forEach { dock ->
+            val pinned = load(version10PreferenceFile("dock" to dock.name, "sidecarDistance" to "0.4"))
+            assertEquals(dock, pinned.dock)
+            assertEquals(moreSpace, pinned.autoRule)
+        }
+
+        // Saving keeps the state, and an offset kept after choosing Auto is not mistaken for an old file.
+        val moved = load(version10PreferenceFile("sidecarDistance" to "0.4"))
+        assertEquals(moved, load(CalculatorUiPreferencesCodec.encode(moved)))
+        val chosenAuto = moved.copy(autoRule = moreSpace)
+        assertEquals(chosenAuto, load(CalculatorUiPreferencesCodec.encode(chosenAuto)))
+        assertEquals(moreSpace, moved.resetLayout().autoRule)
+
+        // An unreadable rule counts as missing, and the old rule never applies to an unmoved calculator.
+        val movedFile = version10PreferenceFile("sidecarVertical" to "0.1")
+        assertEquals(oldRule, load(movedFile + "autoRule=sideways").autoRule)
+        assertEquals(moreSpace, load(movedFile + "autoRule=space").autoRule)
+        assertEquals(moreSpace, load(version10PreferenceFile() + "autoRule=sideways").autoRule)
+        assertEquals(moreSpace, load(version10PreferenceFile() + "autoRule=v1.0").autoRule)
+
+        // The badge corner is its own choice: default without a readable value, kept by Reset layout.
+        assertEquals(CalculatorBadgeCorner.BOTTOM_LEFT, load(version10PreferenceFile()).badgeCorner)
+        assertEquals(CalculatorBadgeCorner.BOTTOM_LEFT, load(version10PreferenceFile() + "badgeCorner=middle").badgeCorner)
+        CalculatorBadgeCorner.entries.forEach { corner ->
+            val saved = CalculatorUiPreferences(badgeCorner = corner)
+            assertEquals(saved, load(CalculatorUiPreferencesCodec.encode(saved)))
+            assertEquals(corner, saved.resetLayout().badgeCorner)
+        }
+        // So is keeping clear of other mods' controls: on until it is turned off.
+        listOf(emptyList(), listOf("avoidModControls=maybe"), listOf("avoidModControls=true")).forEach { line ->
+            assertTrue(load(version10PreferenceFile() + line).avoidModControls)
+        }
+        val covering = CalculatorUiPreferences(avoidModControls = false)
+        assertEquals(covering, load(CalculatorUiPreferencesCodec.encode(covering)))
+        assertFalse(covering.resetLayout().avoidModControls)
+
+        // Version 1.0 reads only its own lines, so every one of them stays as it was.
+        val encoded = CalculatorUiPreferencesCodec.encode(moved)
+        assertEquals(version10PreferenceFile("sidecarDistance" to "0.4"), encoded.take(18))
+        assertEquals(listOf("autoRule=v1.0", "badgeCorner=bottom-left", "avoidModControls=true"), encoded.drop(18))
     }
 
     @Test

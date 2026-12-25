@@ -93,6 +93,10 @@ object CalculatorKeyMappings {
             !mapping.isUnbound && mapping.matches(keyCode, scanCode)
         }?.second
 
+    /** True for every key bound to the calculator, as a shortcut or to show, move or hide it. */
+    fun isCalculatorKey(keyCode: Int, scanCode: Int): Boolean = matchCalculatorShortcut(keyCode, scanCode) != null ||
+        listOf(toggleCalculator, resetLayout, toggleBadge).any { !it.isUnbound && it.matches(keyCode, scanCode) }
+
     /** Live binding labels for tooltips, key hints, help, and narration. Unbound keys yield null. */
     fun bindingLabels(): CalculatorBindingLabels {
         if (!::toggleCalculator.isInitialized) return CalculatorBindingLabels()

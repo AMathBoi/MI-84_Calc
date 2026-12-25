@@ -31,6 +31,15 @@
         "value": "net.amathboi.mi84mod.client.Mi84_calcDataGenerator",
         "adapter": "kotlin"
       }
+    ],
+    "jei_mod_plugin": [
+      "net.amathboi.mi84mod.client.compat.jei.JeiCalculatorPlugin"
+    ],
+    "rei_client": [
+      "net.amathboi.mi84mod.client.compat.rei.ReiCalculatorPlugin"
+    ],
+    "emi": [
+      "net.amathboi.mi84mod.client.compat.emi.EmiCalculatorPlugin"
     ]
   },
   "mixins": [

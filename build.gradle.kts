@@ -11,12 +11,22 @@ version = providers.gradleProperty("mod_version").get()
 group = providers.gradleProperty("maven_group").get()
 
 repositories {
-    // Add repositories to retrieve artifacts from in here.
-    // You should only use this when depending on other mods because
-    // Loom adds the essential maven repositories to download Minecraft and libraries from
-    // automatically.
-    // See https://docs.gradle.org/current/userguide/declaring_repositories.html
-    // for more information about repositories.
+    // APIs of the optional recipe viewers, each repository limited to its own artifact.
+    exclusiveContent {
+        forRepository { maven("https://maven.blamejared.com/") { name = "BlameJared" } }
+        filter { includeGroup("mezz.jei") }
+    }
+    exclusiveContent {
+        forRepository { maven("https://maven.shedaniel.me/") { name = "shedaniel" } }
+        filter {
+            includeModule("me.shedaniel", "RoughlyEnoughItems-api-fabric")
+            includeModule("me.shedaniel.cloth", "basic-math")
+        }
+    }
+    exclusiveContent {
+        forRepository { maven("https://repo.sleeping.town/") { name = "Sleeping Town" } }
+        filter { includeGroup("dev.emi") }
+    }
 }
 
 // Optional separate game directory for automated client tests. Without it, runClient uses run/.
@@ -59,8 +69,22 @@ dependencies {
             "net.fabricmc:fabric-language-kotlin:${providers.gradleProperty("fabric_kotlin_version").get()}"
     )
 
+    // Recipe viewers are optional: compiled against only, never bundled, required or loaded without them.
+    listOf(
+        "mezz.jei:jei-1.21.1-common-api-intermediary:${providers.gradleProperty("jei_api_version").get()}",
+        "me.shedaniel:RoughlyEnoughItems-api-fabric:${providers.gradleProperty("rei_api_version").get()}",
+        "dev.emi:emi-fabric:${providers.gradleProperty("emi_api_version").get()}:api"
+    ).forEach { api -> "modClientCompileOnly"(api) { isTransitive = false } }
+    // The rectangles in REI's API.
+    "clientCompileOnly"("me.shedaniel.cloth:basic-math:${providers.gradleProperty("rei_math_version").get()}") { isTransitive = false }
+
     testImplementation(kotlin("test-junit5"))
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+// Optional third-party mods for a compatibility test client; see gradle/compat-mods.json.
+if (providers.gradleProperty("mi84.compatProfile").isPresent) {
+    apply(from = "gradle/compat-profiles.gradle.kts")
 }
 
 sourceSets.test {
@@ -82,6 +106,9 @@ val verifyCalculatorArchitecture by tasks.registering {
     val calculatorSource = file("src/client/kotlin/net/amathboi/mi84mod/client/calculator")
     val nonMinecraftLayers = listOf("input", "controller", "ui")
         .map { calculatorSource.resolve(it) }
+    val clientSource = file("src/client")
+    // Each optional viewer's types stay in the one package that only that viewer loads.
+    val viewerPackages = mapOf("mezz.jei" to "compat/jei", "me.shedaniel" to "compat/rei", "dev.emi.emi" to "compat/emi")
     val widgetSource = calculatorSource.resolve("CalculatorWidget.kt")
     val architectureDocument = file("ARCHITECTURE.md")
     val buttonMatrix = file("BUTTON_MATRIX.md")
@@ -91,7 +118,7 @@ val verifyCalculatorArchitecture by tasks.registering {
     val releaseVersion = project.version.toString()
     inputs.property("releaseVersion", releaseVersion)
     inputs.files(
-        fileTree(calculatorSource),
+        fileTree(clientSource),
         architectureDocument,
         buttonMatrix,
         readme,
@@ -105,6 +132,13 @@ val verifyCalculatorArchitecture by tasks.registering {
         }.forEach { sourceFile ->
             check("net.minecraft" !in sourceFile.readText()) {
                 "${sourceFile.relativeTo(projectDir)} crosses the documented Minecraft boundary"
+            }
+        }
+        clientSource.walkTopDown().filter { it.isFile && it.extension in setOf("kt", "java") }.forEach { sourceFile ->
+            viewerPackages.forEach { (types, home) ->
+                check(types !in sourceFile.readText() || home in sourceFile.invariantSeparatorsPath) {
+                    "${sourceFile.relativeTo(projectDir)} uses the optional $types outside $home"
+                }
             }
         }
         check(widgetSource.readLines().size <= 300) {

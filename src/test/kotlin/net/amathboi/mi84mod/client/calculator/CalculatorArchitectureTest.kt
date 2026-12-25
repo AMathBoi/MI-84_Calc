@@ -20,6 +20,9 @@ import net.amathboi.mi84mod.client.calculator.input.KeyboardModifiers
 import net.amathboi.mi84mod.client.calculator.input.KeyboardSpecialKey
 import net.amathboi.mi84mod.client.calculator.input.ModifierLayer
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorBindingLabels
+import net.amathboi.mi84mod.client.calculator.ui.BadgePlacement
+import net.amathboi.mi84mod.client.calculator.ui.CalculatorAutoRule
+import net.amathboi.mi84mod.client.calculator.ui.CalculatorBadgeCorner
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorColorway
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorDock
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorFocusState
@@ -31,8 +34,11 @@ import net.amathboi.mi84mod.client.calculator.ui.CalculatorKeyLegends
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorNarration
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorPresentationControl
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorPresentationLayout
+import net.amathboi.mi84mod.client.calculator.ui.CalculatorPresentationPreference
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorTypography
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorUiPreferences
+import net.amathboi.mi84mod.client.calculator.ui.GuiRect
+import net.amathboi.mi84mod.client.calculator.ui.GuiSpan
 import net.amathboi.mi84mod.client.calculator.ui.HelpKeyStyle
 import net.amathboi.mi84mod.client.calculator.ui.HelpPart
 import net.amathboi.mi84mod.client.calculator.ui.HomeErrorState
@@ -40,11 +46,21 @@ import net.amathboi.mi84mod.client.calculator.ui.CalculatorView
 import net.amathboi.mi84mod.client.calculator.ui.KeypadDirection
 import net.amathboi.mi84mod.client.calculator.ui.LcdPlotInk
 import net.amathboi.mi84mod.client.calculator.ui.ModeRowLayout
+import net.amathboi.mi84mod.client.calculator.ui.InventoryArrangement
+import net.amathboi.mi84mod.client.calculator.ui.ModControls
+import net.amathboi.mi84mod.client.calculator.ui.SidecarAutoSide
+import net.amathboi.mi84mod.client.calculator.ui.ScreenWidgetArea
+import net.amathboi.mi84mod.client.calculator.ui.ShownControls
+import net.amathboi.mi84mod.client.calculator.ui.SidecarSpace
 import net.amathboi.mi84mod.client.calculator.ui.CompactMenuId
 import net.amathboi.mi84mod.client.calculator.ui.CatalogOrigin
 import net.amathboi.mi84mod.client.calculator.ui.MatrixSizeState
 import net.amathboi.mi84mod.client.calculator.ui.FunctionMenuState
 import net.amathboi.mi84mod.client.calculator.ui.FunctionMenuTab
+import net.amathboi.mi84mod.client.compat.RecipeViewer
+import net.amathboi.mi84mod.client.compat.ReplacementInventory
+import net.amathboi.mi84mod.client.compat.RecipeViewerBridge
+import net.amathboi.mi84mod.client.compat.RecipeViewerMod
 
 class CalculatorArchitectureTest {
     @BeforeTest
@@ -531,7 +547,7 @@ class CalculatorArchitectureTest {
         val defaults = CalculatorUiPreferences()
         val (inventoryLeft, inventoryRight) = centeredInventory(baseline)
         val left = checkNotNull(
-            CalculatorPresentationLayout.sidecar(baseline.width, baseline.height, 3, inventoryLeft, inventoryRight, defaults, 34)
+            sidecarBeside(baseline.width, baseline.height, 3, inventoryLeft, inventoryRight, defaults, 34)
         )
         assertEquals(CalculatorDock.LEFT, left.side)
         assertEquals(3, left.pixelScale)
@@ -543,7 +559,7 @@ class CalculatorArchitectureTest {
         assertFalse(left.interceptsPointer(10.0, 340.0))
 
         val right = checkNotNull(
-            CalculatorPresentationLayout.sidecar(
+            sidecarBeside(
                 baseline.width, baseline.height, 3, inventoryLeft, inventoryRight, defaults.copy(dock = CalculatorDock.RIGHT), 34
             )
         )
@@ -552,17 +568,17 @@ class CalculatorArchitectureTest {
         assertCompleteAndReachable(right, baseline)
 
         // Shifted recipe book: neither side fits 3 px/texel, so the wider side uses 2 px/texel.
-        val withBook = checkNotNull(CalculatorPresentationLayout.sidecar(640, 360, 3, 160, 485, defaults, 34))
+        val withBook = checkNotNull(sidecarBeside(640, 360, 3, 160, 485, defaults, 34))
         assertEquals(CalculatorDock.RIGHT, withBook.side)
         assertEquals(2, withBook.pixelScale)
         assertCompleteAndReachable(withBook, baseline)
 
         // 1280x720 at GUI 3 is too tight beside the inventory: the dedicated screen is used instead.
         val (smallLeft, smallRight) = centeredInventory(small)
-        assertEquals(null, CalculatorPresentationLayout.sidecar(small.width, small.height, 3, smallLeft, smallRight, defaults, 34))
+        assertEquals(null, sidecarBeside(small.width, small.height, 3, smallLeft, smallRight, defaults, 34))
         val (scaleTwoLeft, scaleTwoRight) = centeredInventory(smallScaleTwo)
         assertCompleteAndReachable(
-            checkNotNull(CalculatorPresentationLayout.sidecar(640, 360, 2, scaleTwoLeft, scaleTwoRight, defaults, 34)),
+            checkNotNull(sidecarBeside(640, 360, 2, scaleTwoLeft, scaleTwoRight, defaults, 34)),
             smallScaleTwo
         )
 
@@ -570,7 +586,7 @@ class CalculatorArchitectureTest {
         val (creativeLeft, creativeRight) = centeredInventory(baseline, 195)
         CalculatorDock.entries.forEach { dock ->
             val creative = checkNotNull(
-                CalculatorPresentationLayout.sidecar(
+                sidecarBeside(
                     baseline.width, baseline.height, 3, creativeLeft, creativeRight, defaults.copy(dock = dock), 34
                 )
             )
@@ -580,6 +596,941 @@ class CalculatorArchitectureTest {
             assertTrue(creative.bounds().left >= 34)
             assertCompleteAndReachable(creative, baseline)
         }
+    }
+
+    /** The sidecar beside an inventory that occupies [occupiedLeft, occupiedRight). */
+    private fun sidecarBeside(
+        screenWidth: Int,
+        screenHeight: Int,
+        guiScale: Int,
+        occupiedLeft: Int,
+        occupiedRight: Int,
+        preferences: CalculatorUiPreferences,
+        reservedLeft: Int = CalculatorPresentationLayout.MARGIN
+    ): CalculatorFrame? = CalculatorPresentationLayout.sidecar(
+        SidecarSpace(
+            screenWidth,
+            screenHeight,
+            GuiRect(occupiedLeft, 0, occupiedRight, screenHeight),
+            reservedLeft = reservedLeft
+        ),
+        guiScale,
+        preferences
+    )
+
+    /**
+     * Inventory states at the normal window sizes: the horizontal span the inventory occupies, then the
+     * AUTO sidecar with the badge shown, AUTO with the badge hidden, a right-docked one with the badge, and
+     * AUTO by the 1.0 rule with the badge.
+     */
+    private val inventoryStates = """
+        960x540@2 | survival | 392..568 | LEFT 224,104 x2 swap | LEFT 224,104 x2 swap | RIGHT 576,104 x2 swap | LEFT 224,104 x2 swap
+        960x540@2 | recipe book | 288..645 | RIGHT 653,104 x2 swap | RIGHT 653,104 x2 swap | RIGHT 653,104 x2 swap | LEFT 120,104 x2 swap
+        960x540@2 | effects | 392..690 | LEFT 224,104 x2 swap | LEFT 224,104 x2 swap | RIGHT 698,104 x2 swap | LEFT 224,104 x2 swap
+        960x540@2 | recipe book + effects | 288..767 | LEFT 120,104 x2 swap | LEFT 120,104 x2 swap | RIGHT 775,104 x2 swap | LEFT 120,104 x2 swap
+        960x540@2 | creative | 382..577 | LEFT 214,104 x2 swap | LEFT 214,104 x2 swap | RIGHT 585,104 x2 swap | LEFT 214,104 x2 swap
+        960x540@2 | creative + effects | 382..699 | LEFT 214,104 x2 swap | LEFT 214,104 x2 swap | RIGHT 707,104 x2 swap | LEFT 214,104 x2 swap
+        640x360@3 | survival | 232..408 | LEFT 64,14 x3 swap | LEFT 64,14 x3 swap | RIGHT 416,14 x3 swap | LEFT 64,14 x3 swap
+        640x360@3 | recipe book | 128..485 | RIGHT 493,69 x2 | RIGHT 493,69 x2 | RIGHT 493,69 x2 | RIGHT 493,69 x2
+        640x360@3 | effects | 232..530 | LEFT 64,14 x3 | LEFT 64,14 x3 | LEFT 64,14 x3 | LEFT 64,14 x3
+        640x360@3 | recipe book + effects | 128..607 | dedicated | dedicated | dedicated | dedicated
+        640x360@3 | creative | 222..417 | LEFT 54,14 x3 swap | LEFT 54,14 x3 swap | RIGHT 425,14 x3 swap | LEFT 54,14 x3 swap
+        640x360@3 | creative + effects | 222..539 | LEFT 54,14 x3 | LEFT 54,14 x3 | LEFT 54,14 x3 | LEFT 54,14 x3
+        480x270@4 | survival | 152..328 | RIGHT 336,11 x3 swap | LEFT 24,11 x3 swap | RIGHT 336,11 x3 swap | RIGHT 336,11 x3 swap
+        480x270@4 | recipe book | 48..405 | dedicated | dedicated | dedicated | dedicated
+        480x270@4 | effects | 152..450 | LEFT 64,52 x2 | LEFT 24,11 x3 | LEFT 64,52 x2 | LEFT 64,52 x2
+        480x270@4 | recipe book + effects | 48..439 | dedicated | dedicated | dedicated | dedicated
+        480x270@4 | creative | 142..337 | LEFT 54,52 x2 swap | LEFT 54,52 x2 swap | RIGHT 345,52 x2 swap | LEFT 54,52 x2 swap
+        480x270@4 | creative + effects | 142..459 | LEFT 54,52 x2 | LEFT 54,52 x2 | LEFT 54,52 x2 | LEFT 54,52 x2
+        640x360@2 | survival | 232..408 | LEFT 64,14 x2 swap | LEFT 64,14 x2 swap | RIGHT 416,14 x2 swap | LEFT 64,14 x2 swap
+        640x360@2 | recipe book | 128..485 | dedicated | dedicated | dedicated | dedicated
+        640x360@2 | effects | 232..530 | LEFT 64,14 x2 | LEFT 64,14 x2 | LEFT 64,14 x2 | LEFT 64,14 x2
+        640x360@2 | recipe book + effects | 128..607 | dedicated | dedicated | dedicated | dedicated
+        640x360@2 | creative | 222..417 | LEFT 54,14 x2 swap | LEFT 54,14 x2 swap | RIGHT 425,14 x2 swap | LEFT 54,14 x2 swap
+        640x360@2 | creative + effects | 222..539 | LEFT 54,14 x2 | LEFT 54,14 x2 | LEFT 54,14 x2 | LEFT 54,14 x2
+        427x240@3 | survival | 125..301 | dedicated | dedicated | dedicated | dedicated
+        427x240@3 | recipe book | 22..378 | dedicated | dedicated | dedicated | dedicated
+        427x240@3 | effects | 125..423 | dedicated | dedicated | dedicated | dedicated
+        427x240@3 | recipe book + effects | 22..412 | dedicated | dedicated | dedicated | dedicated
+        427x240@3 | creative | 116..311 | dedicated | dedicated | dedicated | dedicated
+        427x240@3 | creative + effects | 116..345 | dedicated | dedicated | dedicated | dedicated
+        854x480@3 | survival | 339..515 | LEFT 171,74 x3 swap | LEFT 171,74 x3 swap | RIGHT 523,74 x3 swap | LEFT 171,74 x3 swap
+        854x480@3 | recipe book | 235..592 | RIGHT 600,74 x3 swap | RIGHT 600,74 x3 swap | RIGHT 600,74 x3 swap | LEFT 67,74 x3 swap
+        854x480@3 | effects | 339..637 | LEFT 171,74 x3 swap | LEFT 171,74 x3 swap | RIGHT 645,74 x3 swap | LEFT 171,74 x3 swap
+        854x480@3 | recipe book + effects | 235..714 | LEFT 67,74 x3 swap | LEFT 67,74 x3 swap | RIGHT 722,129 x2 swap | LEFT 67,74 x3 swap
+        854x480@3 | creative | 329..524 | LEFT 161,74 x3 swap | LEFT 161,74 x3 swap | RIGHT 532,74 x3 swap | LEFT 161,74 x3 swap
+        854x480@3 | creative + effects | 329..646 | LEFT 161,74 x3 swap | LEFT 161,74 x3 swap | RIGHT 654,74 x3 swap | LEFT 161,74 x3 swap
+        640x360@4 | survival | 232..408 | LEFT 64,14 x4 swap | LEFT 64,14 x4 swap | RIGHT 416,14 x4 swap | LEFT 64,14 x4 swap
+        640x360@4 | recipe book | 128..485 | RIGHT 493,56 x3 | RIGHT 493,56 x3 swap | RIGHT 493,56 x3 | RIGHT 493,56 x3
+        640x360@4 | effects | 232..530 | LEFT 64,14 x4 swap | LEFT 64,14 x4 swap | RIGHT 538,97 x2 swap | LEFT 64,14 x4 swap
+        640x360@4 | recipe book + effects | 128..607 | dedicated | LEFT 40,97 x2 | dedicated | dedicated
+        640x360@4 | creative | 222..417 | LEFT 54,14 x4 swap | LEFT 54,14 x4 swap | RIGHT 425,14 x4 swap | LEFT 54,14 x4 swap
+        640x360@4 | creative + effects | 222..539 | LEFT 54,14 x4 | LEFT 54,14 x4 | LEFT 54,14 x4 | LEFT 54,14 x4
+        320x180@4 | survival | 72..248 | dedicated | dedicated | dedicated | dedicated
+        320x180@4 | recipe book | 72..248 | dedicated | dedicated | dedicated | dedicated
+        320x180@4 | effects | 72..282 | dedicated | dedicated | dedicated | dedicated
+        320x180@4 | recipe book + effects | 72..282 | dedicated | dedicated | dedicated | dedicated
+        320x180@4 | creative | 62..257 | dedicated | dedicated | dedicated | dedicated
+        320x180@4 | creative + effects | 62..291 | dedicated | dedicated | dedicated | dedicated
+    """.trimIndent().lines()
+
+    private fun describePlacement(frame: CalculatorFrame?): String =
+        frame?.run { "$side $x,$y x$pixelScale${if (canSwapSide) " swap" else ""}" } ?: "dedicated"
+
+    @Test
+    fun inventoryStatesKeepTheirOccupiedSpanAndPlacement() {
+        val defaults = CalculatorUiPreferences()
+        val actual = inventoryStates.map { row ->
+            val (screen, state) = row.split('|').map(String::trim)
+            val (width, height, guiScale) = screen.split('x', '@').map(String::toInt)
+            // Vanilla's own container position: an open recipe book shifts it unless the screen is too narrow.
+            val creative = state.startsWith("creative")
+            val containerWidth = if (creative) 195 else 176
+            val containerHeight = if (creative) 136 else 166
+            val bookOpen = "recipe book" in state
+            val containerLeft =
+                if (bookOpen && width >= 379) 177 + (width - containerWidth - 200) / 2 else (width - containerWidth) / 2
+            val containerTop = (height - containerHeight) / 2
+            val container =
+                GuiRect(containerLeft, containerTop, containerLeft + containerWidth, containerTop + containerHeight)
+            val space = SidecarSpace(
+                width,
+                height,
+                container,
+                (if (bookOpen) SidecarSpace.recipeBook(width, height, container) else emptyList()) +
+                    listOfNotNull(if ("effects" in state) SidecarSpace.statusEffects(width, container) else null)
+            )
+            val placements = listOf(
+                defaults to 34,
+                defaults.copy(badgeVisible = false) to CalculatorPresentationLayout.MARGIN,
+                defaults.copy(dock = CalculatorDock.RIGHT) to 34,
+                defaults.copy(autoRule = CalculatorAutoRule.VERSION_1_0) to 34
+            ).map { (preferences, reservedLeft) ->
+                describePlacement(
+                    CalculatorPresentationLayout.sidecar(space.copy(reservedLeft = reservedLeft), guiScale, preferences)
+                )
+            }
+            (listOf(screen, state, space.occupied.run { "$left..$right" }) + placements).joinToString(" | ")
+        }
+        assertEquals(inventoryStates.joinToString("\n"), actual.joinToString("\n"))
+    }
+
+    @Test
+    fun obstaclesNarrowOnlyTheirOwnSideAndVisibleAreasFollowTheToolbar() {
+        val container = GuiRect(232, 97, 408, 263)
+        val open = SidecarSpace(640, 360, container, reservedLeft = 34)
+        assertEquals(GuiSpan(34, 224), open.freeRegion(CalculatorDock.LEFT))
+        assertEquals(GuiSpan(416, 636), open.freeRegion(CalculatorDock.RIGHT))
+        // Without a reservation the ordinary screen margin still applies.
+        assertEquals(4, open.copy(reservedLeft = 0).freeRegion(CalculatorDock.LEFT).left)
+        val inside = open.copy(obstacles = listOf(GuiRect(300, 100, 320, 120)))
+        assertEquals(open.occupied, inside.occupied)
+        val beside = open.copy(obstacles = listOf(GuiRect(410, 97, 442, 263)))
+        assertEquals(open.freeRegion(CalculatorDock.LEFT), beside.freeRegion(CalculatorDock.LEFT))
+        assertEquals(GuiSpan(450, 636), beside.freeRegion(CalculatorDock.RIGHT))
+
+        val defaults = CalculatorUiPreferences()
+        val expanded = checkNotNull(CalculatorPresentationLayout.sidecar(open, 3, defaults))
+        assertEquals(listOf(GuiRect(64, 14, 224, 346), GuiRect(50, 14, 62, 124)), expanded.visibleAreas())
+        val collapsed = checkNotNull(
+            CalculatorPresentationLayout.sidecar(open, 3, defaults.copy(toolbarCollapsed = true))
+        )
+        assertEquals(listOf(GuiRect(64, 14, 224, 346), GuiRect(50, 14, 62, 26)), collapsed.visibleAreas())
+    }
+
+    /** The side the sidecar uses beside a container spanning [left, right) and what is drawn next to it. */
+    private fun SidecarSpace.sideFor(
+        preferences: CalculatorUiPreferences,
+        guiScale: Int = 3,
+        kept: CalculatorDock? = null
+    ): CalculatorDock? = CalculatorPresentationLayout.sidecar(this, guiScale, preferences, kept)?.side
+
+    @Test
+    fun autoOpensOnTheSideWithMoreSpaceAndTiesStayLeft() {
+        val auto = CalculatorUiPreferences()
+        val left = CalculatorDock.LEFT
+        val right = CalculatorDock.RIGHT
+        fun space(width: Int, containerLeft: Int, containerRight: Int, vararg obstacles: GuiRect) =
+            SidecarSpace(width, 360, GuiRect(containerLeft, 97, containerRight, 263), obstacles.toList(), 34)
+
+        // The badge takes room only on the left. It must not make the right side count as the larger one.
+        assertEquals(left, space(640, 232, 408).sideFor(auto))
+        // An odd screen width leaves one unit more on the right; that is a tie, up to a difference of 8.
+        assertEquals(left, space(641, 232, 408).sideFor(auto))
+        assertEquals(left, space(700, 258, 434).sideFor(auto))
+        assertEquals(right, space(701, 258, 434).sideFor(auto))
+        // Beyond a tie the wider side wins even when both would show the calculator equally large.
+        assertEquals(right, space(700, 220, 420).sideFor(auto))
+        assertEquals(left, space(700, 270, 470).sideFor(auto))
+        assertEquals(left, space(700, 262, 438, GuiRect(440, 97, 472, 263)).sideFor(auto))
+        assertEquals(right, space(700, 262, 438, GuiRect(220, 97, 260, 263)).sideFor(auto))
+        // The wider side is skipped when it is unusable for another reason, here the badge on a narrow screen.
+        val badgeBlocks = SidecarSpace(452, 360, GuiRect(152, 97, 318, 263), reservedLeft = 34)
+        assertEquals(140 to 122, badgeBlocks.freeWidth(left) to badgeBlocks.freeWidth(right))
+        assertEquals(right, badgeBlocks.sideFor(auto))
+        assertEquals(left, badgeBlocks.copy(reservedLeft = 4).sideFor(auto))
+
+        // Ties: away from a recipe viewer's item list first, then the larger calculator, then left.
+        val even = space(640, 232, 408)
+        assertEquals(right, even.copy(viewerListSide = left).sideFor(auto))
+        assertEquals(left, even.copy(viewerListSide = right).sideFor(auto))
+        assertEquals(right, space(700, 220, 420).copy(viewerListSide = right).sideFor(auto))
+        val scaleFour = SidecarSpace(480, 270, GuiRect(152, 52, 328, 218), reservedLeft = 34)
+        assertEquals(right, scaleFour.sideFor(auto, guiScale = 4))
+        assertEquals(left, scaleFour.copy(reservedLeft = 4).sideFor(auto, guiScale = 4))
+
+        // Neither side usable: no sidecar, whatever is preferred or kept.
+        val tight = SidecarSpace(427, 240, GuiRect(125, 37, 301, 203), reservedLeft = 34)
+        CalculatorDock.entries.forEach { assertEquals(null, tight.sideFor(auto.copy(dock = it), kept = left)) }
+
+        // A calculator moved in 1.0 keeps 1.0's rule: the larger calculator, ties left, whatever is roomier.
+        val old = auto.copy(autoRule = CalculatorAutoRule.VERSION_1_0, sidecarDistance = 0.4)
+        assertEquals(left, space(700, 220, 420).sideFor(old))
+        assertEquals(right, space(640, 191, 409).sideFor(old))
+    }
+
+    @Test
+    fun autoKeepsItsSideWhileShownAndAPinnedSideReturns() {
+        val auto = CalculatorUiPreferences()
+        val left = CalculatorDock.LEFT
+        val right = CalculatorDock.RIGHT
+        val container = GuiRect(232, 97, 408, 263)
+        val plain = SidecarSpace(640, 360, container, reservedLeft = 34)
+        val memory = SidecarAutoSide()
+        fun show(space: SidecarSpace, preferences: CalculatorUiPreferences = auto): CalculatorFrame? =
+            CalculatorPresentationLayout.sidecar(space, 3, preferences, memory.side).also(memory::settle)
+
+        assertEquals(left, show(plain)?.side)
+        // The left side becomes narrower than the right, but the calculator still fits there.
+        val narrowed = plain.copy(obstacles = listOf(GuiRect(215, 97, 232, 263)))
+        assertEquals(right, narrowed.sideFor(auto))
+        assertEquals(left, show(narrowed)?.side)
+        // Showing or hiding the badge does not move it either.
+        assertEquals(left, show(plain.copy(reservedLeft = 4))?.side)
+        assertEquals(left, show(plain)?.side)
+        // No room on its side: the other one is used for that time and reported, then the calculator returns.
+        val blocked = plain.copy(obstacles = listOf(GuiRect(100, 97, 232, 263)))
+        val away = checkNotNull(show(blocked))
+        assertEquals(right, away.side)
+        assertEquals(left, away.homeSide)
+        assertTrue(away.dockFallbackActive)
+        assertEquals(left, show(plain)?.side)
+        assertFalse(checkNotNull(show(plain)).dockFallbackActive)
+        // Shown nowhere for a while, it still comes back to its side.
+        assertEquals(null, show(blocked.copy(obstacles = blocked.obstacles + GuiRect(408, 97, 600, 263))))
+        assertEquals(left, show(plain)?.side)
+        // Opening again, resizing or resetting the layout chooses anew.
+        memory.forget()
+        assertEquals(right, show(narrowed)?.side)
+        assertEquals(right, show(plain)?.side)
+
+        // The 1.0 rule also decides only when opening: making the calculator smaller must not move it.
+        memory.forget()
+        val old = auto.copy(autoRule = CalculatorAutoRule.VERSION_1_0, sidecarDistance = 0.4)
+        assertEquals(right, narrowed.sideFor(old))
+        assertEquals(right, show(narrowed, old)?.side)
+        assertEquals(left, narrowed.sideFor(old.copy(pixelScale = 2)))
+        assertEquals(right, show(narrowed, old.copy(pixelScale = 2))?.side)
+
+        // A pinned side behaves the same without any memory and never becomes AUTO's choice.
+        memory.forget()
+        val pinnedLeft = auto.copy(dock = left)
+        assertEquals(right, show(blocked, pinnedLeft)?.side)
+        assertEquals(null, memory.side)
+        assertEquals(left, show(plain, pinnedLeft)?.side)
+    }
+
+    @Test
+    fun movingTheSidecarPinsItsSide() {
+        val auto = CalculatorUiPreferences()
+        val left = CalculatorDock.LEFT
+        val right = CalculatorDock.RIGHT
+        val space = SidecarSpace(640, 360, GuiRect(232, 97, 408, 263), reservedLeft = 34)
+        val shown = checkNotNull(CalculatorPresentationLayout.sidecar(space, 3, auto))
+
+        // A press without movement changes nothing, also where the saved fraction is not a whole unit.
+        assertEquals(auto, shown.dragged(auto, shown.x, shown.y))
+        assertEquals(auto, shown.dragged(auto, 5_000, shown.y))
+        val between = auto.copy(sidecarDistance = 0.333, sidecarVertical = 0.52)
+        val resting = checkNotNull(CalculatorPresentationLayout.sidecar(space, 3, between))
+        assertEquals(between, resting.dragged(between, resting.x, resting.y))
+        // Resizing keeps AUTO.
+        assertEquals(CalculatorDock.AUTO, shown.resized(auto, -1).dock)
+
+        // Movement pins the side it is on; an axis that did not move keeps its exact value.
+        val moved = shown.dragged(auto, shown.x, shown.y - 5)
+        assertEquals(left, moved.dock)
+        assertEquals(auto.sidecarDistance, moved.sidecarDistance)
+        assertEquals(0.25, moved.sidecarVertical)
+        val old = auto.copy(autoRule = CalculatorAutoRule.VERSION_1_0, sidecarDistance = 0.5)
+        val oldShown = checkNotNull(CalculatorPresentationLayout.sidecar(space, 3, old))
+        assertEquals(CalculatorAutoRule.MORE_SPACE, oldShown.dragged(old, oldShown.x - 4, oldShown.y).autoRule)
+        // Away from a pinned side that has no room, the side it is on now counts.
+        val fallback = checkNotNull(
+            CalculatorPresentationLayout.sidecar(
+                space.copy(obstacles = listOf(GuiRect(410, 97, 600, 263))), 3, auto.copy(dock = right)
+            )
+        )
+        assertEquals(left, fallback.dragged(auto.copy(dock = right), fallback.x, fallback.y - 3).dock)
+
+        // Swap Side pins the other side, Reset layout returns to AUTO.
+        assertEquals(right, shown.swapped(auto).dock)
+        assertEquals(left, checkNotNull(CalculatorPresentationLayout.sidecar(space, 3, shown.swapped(auto))).swapped(auto).dock)
+        assertEquals(CalculatorAutoRule.MORE_SPACE, oldShown.swapped(old).autoRule)
+        assertEquals(auto, moved.resetLayout())
+
+        // The dedicated screen has no side to pin.
+        val dedicated = CalculatorPresentationLayout.dedicated(640, 360, 3, auto)
+        assertEquals(CalculatorDock.AUTO, dedicated.dragged(auto, 10, 10).dock)
+    }
+
+    @Test
+    fun badgeUsesItsCornerAndMovesAsideForWhatIsDrawnThere() {
+        val plain = SidecarSpace(640, 360, GuiRect(232, 97, 408, 263))
+        fun place(corner: CalculatorBadgeCorner, vararg blocked: GuiRect, space: SidecarSpace = plain) =
+            BadgePlacement.place(space, corner, blocked.toList())
+
+        val bottomLeft = GuiRect(10, 330, 30, 350)
+        val bottomRight = GuiRect(610, 330, 630, 350)
+        val topLeft = GuiRect(10, 10, 30, 30)
+        assertEquals(bottomLeft, place(CalculatorBadgeCorner.BOTTOM_LEFT))
+        assertEquals(bottomRight, place(CalculatorBadgeCorner.BOTTOM_RIGHT))
+        assertEquals(topLeft, place(CalculatorBadgeCorner.TOP_LEFT))
+        // The top right corner belongs to vanilla's toasts, so its badge sits below them.
+        assertEquals(GuiRect(610, 34, 630, 54), place(CalculatorBadgeCorner.TOP_RIGHT))
+
+        // Buttons in the corner: along the screen edge, past all of them.
+        assertEquals(GuiRect(10, 316, 30, 336), place(CalculatorBadgeCorner.BOTTOM_LEFT, GuiRect(2, 338, 22, 358)))
+        assertEquals(
+            GuiRect(10, 290, 30, 310),
+            place(CalculatorBadgeCorner.BOTTOM_LEFT, GuiRect(2, 312, 22, 330), GuiRect(2, 338, 22, 358))
+        )
+        assertEquals(GuiRect(10, 42, 30, 62), place(CalculatorBadgeCorner.TOP_LEFT, GuiRect(0, 0, 60, 40)))
+        // Touching is not blocking.
+        assertEquals(bottomLeft, place(CalculatorBadgeCorner.BOTTOM_LEFT, GuiRect(30, 300, 80, 360)))
+        // A list along the whole edge: the next free corner. Everything taken: no badge.
+        val leftList = GuiRect(0, 0, 90, 360)
+        val rightList = GuiRect(550, 0, 640, 360)
+        assertEquals(bottomRight, place(CalculatorBadgeCorner.BOTTOM_LEFT, leftList))
+        assertEquals(bottomLeft, place(CalculatorBadgeCorner.TOP_RIGHT, rightList))
+        assertEquals(null, place(CalculatorBadgeCorner.BOTTOM_LEFT, leftList, rightList))
+        // What fills only the lower half sends the badge to another corner, not up the edge.
+        assertEquals(bottomRight, place(CalculatorBadgeCorner.BOTTOM_LEFT, GuiRect(0, 190, 90, 360)))
+        // Neither the container nor what belongs to it is ever covered.
+        val wide = SidecarSpace(320, 180, GuiRect(20, 10, 300, 170))
+        assertEquals(null, place(CalculatorBadgeCorner.BOTTOM_LEFT, space = wide))
+        assertEquals(
+            bottomRight,
+            place(CalculatorBadgeCorner.BOTTOM_LEFT, space = plain.copy(obstacles = listOf(GuiRect(0, 97, 232, 360))))
+        )
+    }
+
+    @Test
+    fun calculatorKeepsClearOfTheBadgeOnEitherSide() {
+        val auto = CalculatorUiPreferences()
+        val plain = SidecarSpace(640, 360, GuiRect(232, 97, 408, 263))
+        fun CalculatorFrame.isClearOf(badge: GuiRect?) = badge == null || visibleAreas().none(badge::overlaps)
+
+        // The outermost sidecar position stops at the badge, whichever corner it is in; the default as in 1.0.
+        val outermost = auto.copy(sidecarDistance = 1.0)
+        CalculatorBadgeCorner.entries.forEach { corner ->
+            listOf(CalculatorDock.LEFT, CalculatorDock.RIGHT).forEach { dock ->
+                val preferences = outermost.copy(dock = dock, badgeCorner = corner)
+                val arrangement = InventoryArrangement.of(plain, 3, preferences)
+                val frame = checkNotNull(arrangement.frame)
+                assertEquals(dock, frame.side)
+                assertTrue(frame.isClearOf(arrangement.badge), "$corner $dock")
+                val besideBadge = corner.onLeft == (dock == CalculatorDock.LEFT)
+                val bounds = frame.bounds()
+                if (dock == CalculatorDock.LEFT) {
+                    assertEquals(if (besideBadge) 34 else 4, bounds.left, "$corner")
+                } else {
+                    assertEquals(if (besideBadge) 606 else 636, bounds.right, "$corner")
+                }
+                val hidden = InventoryArrangement.of(plain, 3, preferences.copy(badgeVisible = false))
+                assertEquals(null, hidden.badge)
+                assertEquals(
+                    if (dock == CalculatorDock.LEFT) 4 else 636,
+                    checkNotNull(hidden.frame).bounds().let { if (dock == CalculatorDock.LEFT) it.left else it.right }
+                )
+            }
+        }
+        // The corner is not part of the space that decides AUTO's side.
+        CalculatorBadgeCorner.entries.forEach { corner ->
+            assertEquals(
+                CalculatorDock.LEFT,
+                InventoryArrangement.of(plain, 3, auto.copy(badgeCorner = corner)).frame?.side
+            )
+        }
+
+        // An open recipe book leaves room only on the right, and a badge there would take it from the
+        // calculator. The calculator is more useful: it is shown and the badge goes elsewhere if necessary.
+        val container = GuiRect(309, 97, 485, 263)
+        val withBook = SidecarSpace(640, 360, container, SidecarSpace.recipeBook(640, 360, container))
+        val right = auto.copy(badgeCorner = CalculatorBadgeCorner.BOTTOM_RIGHT, sidecarDistance = 1.0)
+        val shown = InventoryArrangement.of(withBook, 3, right)
+        assertEquals(CalculatorDock.RIGHT, shown.frame?.side)
+        assertEquals(2, shown.frame?.pixelScale)
+        assertTrue(checkNotNull(shown.frame).isClearOf(checkNotNull(shown.badge)))
+        val low = InventoryArrangement.of(withBook, 3, right.copy(sidecarVertical = 1.0))
+        assertTrue(checkNotNull(low.frame).isClearOf(checkNotNull(low.badge)))
+        assertEquals(GuiRect(10, 330, 30, 350), low.badge)
+        // Until the calculator is opened the badge stays in its corner.
+        assertEquals(
+            GuiRect(610, 330, 630, 350),
+            InventoryArrangement.of(withBook, 3, right.copy(sidecarVertical = 1.0), calculatorShown = false).badge
+        )
+        // The dedicated presentation has no sidecar, only the badge.
+        val dedicated = auto.copy(preferredPresentation = CalculatorPresentationPreference.DEDICATED)
+        assertEquals(InventoryArrangement(null, GuiRect(10, 330, 30, 350)), InventoryArrangement.of(plain, 3, dedicated))
+        // A viewer's list pushes the badge to the other edge, and the calculator's margin follows it there.
+        val pushed = InventoryArrangement.of(
+            plain, 3, outermost.copy(dock = CalculatorDock.RIGHT), badgeObstacles = listOf(GuiRect(0, 0, 40, 360))
+        )
+        assertEquals(GuiRect(610, 330, 630, 350), pushed.badge)
+        assertEquals(606, pushed.frame?.bounds()?.right)
+    }
+
+    @Test
+    fun calculatorAndBadgeStepAsideForAViewersFixedControls() {
+        val auto = CalculatorUiPreferences()
+        val left = CalculatorDock.LEFT
+        val right = CalculatorDock.RIGHT
+        val plain = SidecarSpace(640, 360, GuiRect(232, 97, 408, 263))
+        // Two buttons in the bottom left corner and a search row at the bottom right, as at 1080p GUI scale 3.
+        val buttons = GuiRect(6, 334, 48, 354)
+        val search = GuiRect(414, 334, 634, 354)
+        val space = plain.copy(softControls = listOf(buttons, search), viewerListSide = right)
+        fun arrange(preferences: CalculatorUiPreferences, room: SidecarSpace = space, scale: Int = 3) =
+            InventoryArrangement.of(room, scale, preferences)
+        fun InventoryArrangement.body() = checkNotNull(frame).visibleAreas().first()
+
+        // The badge goes above the buttons, the calculator does not touch them and stays where it was.
+        val opened = arrange(auto)
+        assertEquals(GuiRect(10, 312, 30, 332), opened.badge)
+        assertEquals(GuiRect(64, 14, 224, 346), opened.body())
+        // Without a badge the outermost position would cover them: the shortest way out is upwards.
+        val outermost = auto.copy(badgeVisible = false, sidecarDistance = 1.0)
+        assertEquals(GuiRect(18, 14, 178, 346), arrange(outermost, plain).body())
+        assertEquals(GuiRect(18, 0, 178, 332), arrange(outermost).body())
+        // On the right the search row leaves the full height above it, up to the edge of the screen.
+        val onRight = arrange(auto.copy(dock = right))
+        assertEquals(3, onRight.frame?.pixelScale)
+        assertEquals(GuiRect(416, 0, 576, 332), onRight.body())
+        // Stepping aside is not moving: a click keeps the saved place, a sideways drag the saved height.
+        val pinned = auto.copy(dock = right)
+        val frame = checkNotNull(onRight.frame)
+        assertEquals(pinned, frame.dragged(pinned, frame.x, frame.y))
+        assertEquals(pinned.sidecarVertical, frame.dragged(pinned, frame.x + 10, frame.y).sidecarVertical)
+
+        // Less height: the largest size that stays clear, and no Larger button that would do nothing.
+        val higher = plain.copy(softControls = listOf(GuiRect(414, 300, 634, 320)))
+        val smaller = checkNotNull(arrange(pinned, higher).frame)
+        assertEquals(2 to 2, smaller.pixelScale to smaller.maxPixelScale)
+        assertFalse(smaller.canGrow)
+        assertTrue(smaller.visibleAreas().none(higher.softControls.single()::overlaps))
+        // No place at all: the calculator is still shown where it belongs.
+        val everywhere = plain.copy(softControls = listOf(GuiRect(0, 0, 640, 360)))
+        assertEquals(arrange(pinned.copy(badgeVisible = false), plain).body(), arrange(pinned, everywhere).body())
+        assertEquals(null, arrange(pinned, everywhere).badge)
+
+        // They never decide the side, neither when opening nor while it is shown.
+        listOf(listOf(buttons), listOf(search), listOf(GuiRect(0, 0, 230, 360)), listOf(GuiRect(410, 0, 640, 360))).forEach {
+            val room = plain.copy(softControls = it)
+            assertEquals(left, arrange(auto, room).frame?.side)
+            listOf(left, right).forEach { side ->
+                assertEquals(side, InventoryArrangement.of(room, 3, auto, keptSide = side).frame?.side)
+            }
+        }
+    }
+
+    @Test
+    fun onlyListedInventoriesOfOtherModsGetTheCalculator() {
+        assertEquals(
+            ReplacementInventory.INVENTORIO,
+            ReplacementInventory.ofScreen("de.rubixdev.inventorio.client.ui.InventorioScreen")
+        )
+        assertEquals(
+            ReplacementInventory.ACCESSORIES,
+            ReplacementInventory.ofScreen("io.wispforest.accessories.client.gui.AccessoriesScreen")
+        )
+        listOf(
+            "io.wispforest.accessories.client.gui.AccessoriesExperimentalScreen",
+            "net.minecraft.client.gui.screens.inventory.ContainerScreen",
+            "net.minecraft.client.gui.screens.inventory.FurnaceScreen",
+            "net.minecraft.client.gui.screens.inventory.CraftingScreen",
+            "net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackScreen"
+        ).forEach { assertEquals(null, ReplacementInventory.ofScreen(it), it) }
+    }
+
+    @Test
+    fun theRecipeBookOfAWiderInventoryIsFoundWhereItStands() {
+        // A 198 wide inventory at 640x360 with its book 100 to the left of the middle.
+        val container = GuiRect(295, 97, 493, 263)
+        val book = SidecarSpace.recipeBook(640, 360, container, offset = 100)
+        assertEquals(GuiRect(146, 97, 293, 263), book.first())
+        assertEquals(114, SidecarSpace(640, 360, container, book).occupied.left)
+        // On a narrow screen the book covers the inventory and takes no room beside it.
+        assertEquals(emptyList(), SidecarSpace.recipeBook(360, 240, GuiRect(81, 37, 279, 203), offset = 0))
+        assertEquals(emptyList(), SidecarSpace.recipeBook(360, 240, GuiRect(177, 37, 353, 203), offset = 0))
+    }
+
+    @Test
+    fun onlyVisibleControlsBesideTheInventoryAreKeptClear() {
+        val container = GuiRect(232, 97, 408, 263)
+        fun widget(area: GuiRect, visible: Boolean = true, vararg children: ScreenWidgetArea) =
+            ScreenWidgetArea(Any(), area, visible, children.toList())
+        fun areas(vararg widgets: ScreenWidgetArea) =
+            ModControls.outside(widgets.toList(), container, 640, 360).values.flatten()
+        val beside = GuiRect(410, 101, 419, 110)
+        val corner = GuiRect(10, 10, 20, 20)
+
+        assertEquals(listOf(beside, corner), areas(widget(beside), widget(corner)))
+        // Above the container and partly over its edge.
+        assertEquals(listOf(GuiRect(380, 69, 408, 97), GuiRect(400, 120, 420, 140)),
+            areas(widget(GuiRect(380, 69, 408, 97)), widget(GuiRect(400, 120, 420, 140))))
+        // Inside the container, hidden, empty, inside out or off the screen: nothing to keep clear.
+        assertEquals(emptyList(), areas(
+            widget(GuiRect(336, 157, 356, 177)), widget(container), widget(beside, visible = false),
+            widget(GuiRect(100, 100, 100, 120)), widget(GuiRect(100, 100, 80, 120)),
+            widget(GuiRect(-30, 10, 0, 30)), widget(GuiRect(640, 0, 700, 20))
+        ))
+        assertEquals(listOf(GuiRect(0, 10, 12, 30)), areas(widget(GuiRect(-8, 10, 12, 30))))
+        // One that is visible but in nobody's way is told apart from a hidden one, which may come back.
+        val inside = widget(GuiRect(336, 157, 356, 177))
+        assertEquals(mapOf(inside.key to emptyList()), ModControls.outside(listOf(inside, widget(beside, visible = false)), container, 640, 360))
+        // Something over the whole container or screen only groups the real controls, however deep they are.
+        val group = widget(GuiRect(0, 0, 640, 360), true, widget(GuiRect(200, 80, 440, 280), true, widget(beside), widget(corner, false)))
+        assertEquals(listOf(beside), areas(group))
+        assertEquals(emptyList(), areas(widget(GuiRect(0, 0, 640, 360), false, widget(beside))))
+        assertEquals(listOf(corner), areas(widget(GuiRect(0, 0, 0, 0), true, widget(corner))))
+        // A panel counts as a whole; only what sticks out of it is another area.
+        val panel = GuiRect(180, 97, 230, 200)
+        assertEquals(listOf(panel, GuiRect(170, 100, 180, 110)),
+            areas(widget(panel, true, widget(GuiRect(190, 100, 200, 110)), widget(GuiRect(170, 100, 180, 110)))))
+    }
+
+    @Test
+    fun aControlThatWasShownKeepsItsPlaceUntilTheCalculatorIsOpenedAgain() {
+        val container = GuiRect(232, 97, 408, 263)
+        val shown = ShownControls()
+        val fixed = "fixed"
+        val hover = "hover"
+        val other = "other"
+        val button = GuiRect(10, 10, 20, 20)
+        val slots = GuiRect(219, 100, 232, 123)
+        fun frame(vararg now: Pair<Any, List<GuiRect>>, at: GuiRect = container): List<GuiRect> {
+            shown.update(at, linkedMapOf(*now))
+            return shown.areas
+        }
+
+        assertEquals(listOf(button), frame(fixed to listOf(button)))
+        assertEquals(listOf(button, slots), frame(fixed to listOf(button), hover to listOf(slots)))
+        frame(fixed to listOf(button), hover to listOf(slots))
+        // The pointer leaves and comes back: hidden or removed, nothing moves.
+        assertEquals(listOf(button, slots), frame(fixed to listOf(button)))
+        assertEquals(listOf(button, slots), frame(fixed to listOf(button)))
+        assertEquals(listOf(button, slots), frame(fixed to listOf(button), hover to listOf(slots)))
+        // Something that moves leaves no trail.
+        val moved = GuiRect(30, 10, 40, 20)
+        assertEquals(listOf(moved, slots), frame(fixed to listOf(moved)))
+        frame(fixed to listOf(moved))
+        assertEquals(listOf(moved, slots), frame(other to emptyList()))
+        // Placed in the screen corner until its mod moves it into the inventory, where it needs no space.
+        shown.forget()
+        repeat(3) { frame(other to listOf(button)) }
+        assertEquals(emptyList(), frame(other to emptyList()))
+        assertEquals(emptyList(), frame())
+        // Set up on the first frame and hidden at once: it was never really there.
+        shown.forget()
+        assertEquals(emptyList(), shown.areas)
+        frame(hover to listOf(slots))
+        assertEquals(emptyList(), frame())
+        // An inventory that moves, as for its recipe book, takes its controls along.
+        repeat(2) { frame(hover to listOf(slots)) }
+        assertEquals(emptyList(), frame(at = GuiRect(309, 97, 485, 263)))
+    }
+
+    @Test
+    fun calculatorAndBadgeKeepClearOfOtherModsControls() {
+        val auto = CalculatorUiPreferences()
+        val left = CalculatorDock.LEFT
+        val right = CalculatorDock.RIGHT
+        val plain = SidecarSpace(640, 360, GuiRect(232, 97, 408, 263))
+        fun arrange(preferences: CalculatorUiPreferences, vararg controls: GuiRect, kept: CalculatorDock? = null, viewer: CalculatorDock? = null) =
+            InventoryArrangement.of(plain.copy(controls = controls.toList(), viewerListSide = viewer), 3, preferences, kept)
+        fun InventoryArrangement.body() = checkNotNull(frame).visibleAreas().first()
+
+        // Two small buttons in the screen corner take nothing from the calculator beside the inventory.
+        val corner = arrayOf(GuiRect(10, 10, 20, 20), GuiRect(10, 25, 20, 35))
+        assertEquals(arrange(auto), arrange(auto, *corner))
+        assertEquals(GuiRect(10, 37, 30, 57), arrange(auto.copy(badgeCorner = CalculatorBadgeCorner.TOP_LEFT), *corner).badge)
+        assertEquals(left, arrange(auto, *corner, viewer = right).frame?.side)
+        // At the screen edge it stops beside them, still at full size.
+        val edge = arrange(auto.copy(badgeVisible = false, sidecarDistance = 1.0), *corner)
+        assertEquals(GuiRect(18, 14, 178, 346), arrange(auto.copy(badgeVisible = false, sidecarDistance = 1.0)).body())
+        assertTrue(edge.frame!!.visibleAreas().none { area -> corner.any(area::overlaps) })
+        assertEquals(3, edge.frame?.pixelScale)
+
+        // A button right beside the inventory: just past it, without going to the other side.
+        val button = GuiRect(410, 101, 419, 110)
+        assertEquals(GuiRect(421, 14, 581, 346), arrange(auto.copy(dock = right), button).body())
+        assertEquals(left, arrange(auto, button).frame?.side)
+        // Several on one side.
+        val several = arrange(auto.copy(dock = right), button, GuiRect(600, 60, 620, 80), GuiRect(425, 340, 445, 360))
+        assertEquals(right to 3, several.frame?.side to several.frame?.pixelScale)
+        assertEquals(GuiRect(421, 6, 581, 338), several.body())
+
+        // One that only the open toolbar would cover: up by what the toolbar needs, not to the screen's edge.
+        assertEquals(GuiRect(64, 14, 224, 346), arrange(auto).body())
+        assertEquals(GuiRect(64, 6, 224, 338), arrange(auto, GuiRect(40, 118, 62, 130)).body())
+        assertEquals(arrange(auto.copy(toolbarCollapsed = true)), arrange(auto.copy(toolbarCollapsed = true), GuiRect(40, 118, 62, 130)))
+
+        // A column of slots at the inventory: more space on the other side, unless a viewer's list is there.
+        val column = GuiRect(210, 97, 230, 200)
+        assertEquals(right, arrange(auto, column).frame?.side)
+        assertEquals(GuiRect(48, 14, 208, 346), arrange(auto, column, viewer = right).body())
+        assertEquals(GuiRect(48, 14, 208, 346), arrange(auto, column, kept = left).body())
+        // A wide panel: smaller beside it when the calculator belongs there, else the other side.
+        val panel = GuiRect(150, 97, 230, 263)
+        assertEquals(right to 3, arrange(auto, panel).frame?.let { it.side to it.pixelScale })
+        val pinned = arrange(auto.copy(dock = left), panel)
+        assertEquals(left to 2, pinned.frame?.let { it.side to it.pixelScale })
+        assertTrue(pinned.frame!!.visibleAreas().none(panel::overlaps))
+        assertEquals(null, pinned.badge?.takeIf { badge -> pinned.frame!!.visibleAreas().any(badge::overlaps) || badge.overlaps(panel) })
+
+        // No usable room on a side: the other one, and back; none at all: the calculator's own screen.
+        val leftSide = GuiRect(0, 0, 230, 360)
+        val rightSide = GuiRect(410, 0, 640, 360)
+        listOf(auto to null, auto to left, auto.copy(dock = left) to null).forEach { (preferences, kept) ->
+            val frame = arrange(preferences, leftSide, kept = kept).frame
+            assertEquals(right to false, frame?.side to frame?.canSwapSide)
+        }
+        assertTrue(arrange(auto.copy(dock = left), leftSide).frame!!.dockFallbackActive)
+        assertEquals(InventoryArrangement(null, null), arrange(auto, leftSide, rightSide))
+        // Something that opens only for a moment shifts the calculator but never sends it away.
+        val opening = plain.copy(softControls = listOf(GuiRect(370, 77, 420, 102)))
+        assertEquals(GuiRect(422, 14, 582, 346), InventoryArrangement.of(opening, 3, auto.copy(dock = right)).body())
+        assertEquals(left, InventoryArrangement.of(plain.copy(softControls = listOf(leftSide)), 3, auto, left).frame?.side)
+    }
+
+    @Test
+    fun badgeNeverChoosesTheSideOfAMovedOrShownCalculator() {
+        val left = CalculatorDock.LEFT
+        val right = CalculatorDock.RIGHT
+        val old = CalculatorUiPreferences(
+            autoRule = CalculatorAutoRule.VERSION_1_0, sidecarDistance = 0.4, sidecarVertical = 0.1
+        )
+        // 1080p at GUI scale 4: version 1.0 shows it on the right, because its badge narrowed the left.
+        val scaleFour = SidecarSpace(480, 270, GuiRect(152, 52, 328, 218))
+        // 1366x768 at GUI scale 3: beside a badge there is no room at all.
+        val narrow = SidecarSpace(456, 256, GuiRect(140, 45, 316, 211))
+        listOf(scaleFour to 4, narrow to 3).forEach { (space, guiScale) ->
+            CalculatorBadgeCorner.entries.forEach { corner ->
+                listOf(false, true).forEach { shown ->
+                    val preferences = old.copy(badgeCorner = corner)
+                    val arrangement = InventoryArrangement.of(space, guiScale, preferences, calculatorShown = shown)
+                    assertEquals(right, arrangement.frame?.side, "$corner in $space")
+                }
+            }
+            // Without a badge 1.0 had equal room on both sides and used the left.
+            assertEquals(left, InventoryArrangement.of(space, guiScale, old.copy(badgeVisible = false)).frame?.side)
+        }
+
+        // Showing the badge makes it look for another place; the calculator stays where it is or was pinned.
+        val auto = CalculatorUiPreferences()
+        CalculatorBadgeCorner.entries.forEach { corner ->
+            listOf(left, right).forEach { side ->
+                listOf(
+                    InventoryArrangement.of(narrow, 3, auto.copy(badgeCorner = corner), keptSide = side),
+                    InventoryArrangement.of(narrow, 3, auto.copy(badgeCorner = corner, dock = side))
+                ).forEach { arrangement ->
+                    val frame = checkNotNull(arrangement.frame)
+                    assertEquals(side, frame.side, "$corner")
+                    assertTrue(frame.canSwapSide, "$corner $side")
+                    assertTrue(frame.visibleAreas().none(checkNotNull(arrangement.badge)::overlaps))
+                }
+            }
+        }
+    }
+
+    /** One generated inventory: its room, what else blocks the badge, and the saved preferences. */
+    private data class Layout(
+        val space: SidecarSpace, val guiScale: Int, val preferences: CalculatorUiPreferences, val others: List<GuiRect>
+    ) {
+        fun arrange(
+            kept: CalculatorDock? = null, shown: Boolean = true, preferences: CalculatorUiPreferences = this.preferences
+        ) = InventoryArrangement.of(space, guiScale, preferences, kept, shown, others)
+
+        /** Whether the smallest acceptable calculator with its controls fits on [side], worked out from texels. */
+        fun hasRoom(side: CalculatorDock): Boolean {
+            val normal = CalculatorPresentationLayout
+                .dedicated(space.screenWidth, space.screenHeight, guiScale, preferences).pixelScale
+            val needed = minOf(normal, 2)
+            val occupied = space.obstacles + space.container
+            val free = if (side == CalculatorDock.LEFT) {
+                occupied.minOf(GuiRect::left) - 8 - 4
+            } else {
+                space.screenWidth - 4 - occupied.maxOf(GuiRect::right) - 8
+            }
+            return (free - 14) * guiScale >= 160 * needed && (space.screenHeight - 8) * guiScale >= 332 * needed
+        }
+
+        /** Whether the smallest calculator [shown] may shrink to would be clear of all controls anywhere on its side. */
+        fun hasPlaceBesideControls(shown: CalculatorFrame): Boolean =
+            isClearSomewhere(minOf(shown.pixelScale, 2), shown.controlsOnLeft, shown.travel.left..shown.travel.right, space.controls + space.softControls)
+
+        /** Whether the smallest acceptable calculator would be clear of other mods' controls somewhere on [side]. */
+        fun hasPlaceOn(side: CalculatorDock): Boolean {
+            if (!hasRoom(side) || space.controls.isEmpty()) return hasRoom(side)
+            val normal = CalculatorPresentationLayout
+                .dedicated(space.screenWidth, space.screenHeight, guiScale, preferences).pixelScale
+            val scale = minOf(normal, 2)
+            val width = (160 * scale + guiScale - 1) / guiScale
+            val occupied = space.obstacles + space.container
+            val range = if (side == CalculatorDock.LEFT) {
+                18..occupied.minOf(GuiRect::left) - 8 - width
+            } else {
+                occupied.maxOf(GuiRect::right) + 8..space.screenWidth - 18 - width
+            }
+            return isClearSomewhere(scale, side == CalculatorDock.LEFT, range, space.controls)
+        }
+
+        private fun isClearSomewhere(scale: Int, controlsOnLeft: Boolean, range: IntRange, controls: List<GuiRect>): Boolean {
+            val (width, height) = (160 * scale + guiScale - 1) / guiScale to (332 * scale + guiScale - 1) / guiScale
+            val stripLength = (if (preferences.toolbarCollapsed) 1 else 8) * 14 - 2
+            return range.any { x ->
+                (0..space.screenHeight - height).any { y ->
+                    val strip = if (controlsOnLeft) x - 14 else x + width + 2
+                    // The toolbar starts beside the calculator's top, but below the toast slot.
+                    val top = if (strip + 12 > space.screenWidth - 160) maxOf(y, 34) else y
+                    listOf(GuiRect(x, y, x + width, y + height), GuiRect(strip, top, strip + 12, top + stripLength)).all { area ->
+                        // With clearance for rounding, and no toolbar that has to be pushed back onto the screen.
+                        val roomy = GuiRect(area.left - 2, area.top - 2, area.right + 2, area.bottom + 2)
+                        area.bottom <= space.screenHeight - (if (area.left == strip) 4 else 0) &&
+                            area.top >= (if (area.left == strip) 4 else 0) && controls.none(roomy::overlaps)
+                    }
+                }
+            }
+        }
+
+        /** Whether a badge would be free with a little clearance anywhere along the two screen edges. */
+        fun hasBadgePlace(calculator: List<GuiRect>): Boolean {
+            val (width, height) = space.screenWidth to space.screenHeight
+            val blocked = space.obstacles + space.container + space.controls + space.softControls + others + calculator +
+                GuiRect(width - 160, 0, width, 32)
+            val tops = (10..height / 2 - 20) + ((height + 1) / 2..height - 30)
+            return listOf(10, width - 30).any { x ->
+                tops.any { y -> blocked.none(GuiRect(x, y - 2, x + 20, y + 22)::overlaps) }
+            }
+        }
+    }
+
+    private fun java.util.Random.layout(): Layout {
+        fun chance(percent: Int) = nextInt(100) < percent
+        fun <T> pick(values: List<T>): T = values[nextInt(values.size)]
+        val (pixelWidth, pixelHeight) = pick(
+            listOf(1280 to 720, 1366 to 768, 1600 to 900, 1920 to 1080, 2560 to 1440, 3840 to 2160, 1024 to 768) +
+                (640 + nextInt(2000) to 480 + nextInt(1200))
+        )
+        // Vanilla never scales a window to fewer than 320x240 units.
+        val guiScale = 1 + nextInt(minOf(6, pixelWidth / 320, pixelHeight / 240))
+        val width = (pixelWidth + guiScale - 1) / guiScale
+        val height = (pixelHeight + guiScale - 1) / guiScale
+        fun rect(maxWidth: Int, maxHeight: Int): GuiRect {
+            val left = nextInt(width)
+            val top = nextInt(height)
+            return GuiRect(left, top, minOf(width, left + 1 + nextInt(maxWidth)), minOf(height, top + 1 + nextInt(maxHeight)))
+        }
+        val (containerWidth, containerHeight) = pick(listOf(176 to 166, 195 to 136, 176 to 222, 248 to 166, 300 to 230))
+        val book = containerWidth == 176 && width >= 379 && chance(25)
+        val containerLeft =
+            if (book) 177 + (width - containerWidth - 200) / 2 else (width - containerWidth) / 2 + pick(listOf(0, 0, 0, -30, 41))
+        val containerTop = (height - containerHeight) / 2
+        val container = GuiRect(containerLeft, containerTop, containerLeft + containerWidth, containerTop + containerHeight)
+        val beside = (if (book) SidecarSpace.recipeBook(width, height, container) else emptyList()) +
+            listOfNotNull(if (chance(25)) SidecarSpace.statusEffects(width, container) else null) +
+            List(if (chance(20)) 1 + nextInt(2) else 0) { rect(80, 80) }
+        // Viewer lists along a whole edge, bars along the bottom, and buttons in the corners or anywhere.
+        val others = listOfNotNull(
+            if (chance(25)) GuiRect(0, nextInt(60), 20 + nextInt(90), height - nextInt(60)) else null,
+            if (chance(25)) GuiRect(width - 20 - nextInt(90), nextInt(60), width, height - nextInt(60)) else null,
+            if (chance(15)) GuiRect(0, height - 24, width, height) else null
+        ) + List(nextInt(5)) { rect(40, 40) }
+        // Buttons and search rows of a viewer, mostly along the bottom.
+        val softControls = listOfNotNull(
+            if (chance(20)) GuiRect(2 + nextInt(6), height - 26, 44 + nextInt(6), height - 4) else null,
+            if (chance(20)) GuiRect(container.right + 6, height - 26, width - 6, height - 6) else null,
+            if (chance(10)) GuiRect(6, height - 30 - nextInt(90), container.left - 6, height - 6) else null,
+            if (chance(10)) GuiRect(10, 10, 30, 30) else null,
+            if (chance(10)) rect(120, 160) else null
+        )
+        // Other mods' controls: small buttons anywhere, right beside the inventory or in a corner, and columns of slots.
+        val controls = if (chance(60)) emptyList() else listOfNotNull(
+            if (chance(30)) container.top.plus(nextInt(40)).let { GuiRect(container.right + 2, it, container.right + 11, it + 9) } else null,
+            if (chance(30)) GuiRect(container.left - 2 - 18 * (1 + nextInt(6)), container.top, container.left - 2, container.bottom - nextInt(60)) else null,
+            if (chance(30)) GuiRect(10, 10, 20, 35) else null,
+            if (chance(10)) GuiRect(width - 30 - nextInt(200), 0, width, height) else null,
+            if (chance(10)) GuiRect(0, 0, 30 + nextInt(200), height) else null
+        ).filter { it.left < it.right && it.left >= 0 && it.right <= width } + List(nextInt(4)) { rect(30, 30) }
+        return Layout(
+            SidecarSpace(
+                width, height, container, beside,
+                viewerListSide = pick(listOf(null, null, CalculatorDock.LEFT, CalculatorDock.RIGHT)),
+                controls = controls,
+                softControls = softControls
+            ),
+            guiScale,
+            CalculatorUiPreferences(
+                dock = pick(listOf(CalculatorDock.AUTO, CalculatorDock.AUTO, CalculatorDock.LEFT, CalculatorDock.RIGHT)),
+                pixelScale = pick(listOf(null, null, 1, 2, 3, 4)),
+                sidecarDistance = pick(listOf(0.0, 1.0, nextDouble())),
+                sidecarVertical = pick(listOf(0.0, 0.5, 1.0, nextDouble())),
+                badgeVisible = chance(85),
+                toolbarCollapsed = chance(30),
+                autoRule = pick(CalculatorAutoRule.entries),
+                badgeCorner = pick(CalculatorBadgeCorner.entries)
+            ),
+            others
+        )
+    }
+
+    @Test
+    fun placementHoldsItsRulesOverManyGeneratedInventories() {
+        val random = java.util.Random(84)
+        val reached = sortedMapOf<String, Int>()
+        fun reached(state: String, really: Boolean) = reached.merge(state, if (really) 1 else 0, Int::plus)
+        // What a player sees: AUTO's remembered side is not part of it.
+        fun InventoryArrangement.seen() = frame?.copy(homeSide = null) to badge
+
+        repeat(40_000) { number ->
+            val layout = random.layout()
+            val (space, _, preferences, others) = layout
+            val kept = listOf(null, CalculatorDock.LEFT, CalculatorDock.RIGHT)[random.nextInt(3)]
+            val shown = random.nextInt(4) > 0
+            fun where() = "layout $number, kept $kept, shown $shown: $layout"
+            val arrangement = layout.arrange(kept, shown)
+            assertEquals(arrangement, layout.arrange(kept, shown), where())
+            val frame = arrangement.frame
+            val areas = frame?.visibleAreas().orEmpty()
+            val screen = GuiRect(0, 0, space.screenWidth, space.screenHeight)
+            fun GuiRect.isOnScreen() =
+                left >= screen.left && top >= screen.top && right <= screen.right && bottom <= screen.bottom
+
+            // The badge: on screen, over nothing, in its corner if that is free, hidden only without any place.
+            val inTheWay = space.obstacles + space.container
+            val controls = space.controls + space.softControls
+            val calculator = if (shown) areas else emptyList()
+            val badge = arrangement.badge
+            if (badge != null) {
+                assertTrue(preferences.badgeVisible && badge.isOnScreen(), where())
+                val toast = CalculatorPresentationLayout.toastZone(space.screenWidth)
+                assertTrue((inTheWay + controls + others + calculator + toast).none(badge::overlaps), "$badge in ${where()}")
+            } else if (preferences.badgeVisible) {
+                assertFalse(layout.hasBadgePlace(calculator), where())
+            }
+
+            // The calculator with its toolbar: complete, on screen, beside the inventory.
+            areas.forEach { area ->
+                assertTrue(area.isOnScreen(), "$area in ${where()}")
+                assertTrue((inTheWay + space.controls).none(area::overlaps), "$area in ${where()}")
+            }
+            val both = listOf(CalculatorDock.LEFT, CalculatorDock.RIGHT)
+            // Beside other mods' controls the search keeps a little clearance: a side it finds must be used, and
+            // without room beside the inventory there is none.
+            val sides = both.filter(layout::hasPlaceOn)
+            if (space.controls.isEmpty() || frame == null) assertEquals(sides.isNotEmpty(), frame != null, where())
+            if (frame != null) assertTrue(layout.hasRoom(checkNotNull(frame.side)), where())
+            reached("no place beside other mods' controls", frame == null && both.any(layout::hasRoom))
+            val home = if (preferences.dock == CalculatorDock.AUTO) kept else preferences.dock
+            reached("badge hidden", badge == null && preferences.badgeVisible)
+            reached("badge moved along its edge", badge != null && badge.left == (if (preferences.badgeCorner.onLeft) 10 else space.screenWidth - 30) &&
+                badge.top != (if (preferences.badgeCorner.atTop) 10 else space.screenHeight - 30))
+            reached("badge in another corner", badge != null && (badge.left == 10) != preferences.badgeCorner.onLeft)
+            reached("badge gives way", shown && badge != layout.arrange(kept, false).badge)
+            if (frame == null) return@repeat
+            if (home != null && (home in sides || space.controls.isEmpty())) {
+                assertEquals(if (home in sides) home else sides.single(), frame.side, where())
+            }
+            reached("sent away by other mods' controls", home != null && layout.hasRoom(home) && frame.side != home)
+            val plain = layout.copy(space = space.copy(controls = emptyList())).arrange(kept, shown)
+            val without = checkNotNull(plain.frame)
+            reached("beside other mods' controls", space.controls.any { control -> without.visibleAreas().any(control::overlaps) } && frame.side == without.side)
+            if (frame.side == without.side && badge == plain.badge) assertTrue(frame.maxPixelScale <= without.maxPixelScale, where())
+
+            // Soft controls: never the reason to leave a side, covered only if nothing else is possible.
+            val uncontrolled = layout.copy(space = space.copy(softControls = emptyList())).arrange(kept, shown)
+            val free = checkNotNull(uncontrolled.frame)
+            if (space.softControls.isEmpty()) assertEquals(free, frame, where())
+            // On opening, a badge they push to the other edge has the same say in a tie as one placed there.
+            val sameBadgeEdge = badge?.left == uncontrolled.badge?.left
+            if (home != null || sameBadgeEdge) assertEquals(free.side, frame.side, where())
+            if (sameBadgeEdge) assertTrue(frame.pixelScale <= free.pixelScale, where())
+            val covered = space.softControls.any { control -> areas.any(control::overlaps) }
+            val coveredBefore = space.softControls.any { control -> free.visibleAreas().any(control::overlaps) }
+            reached("steps aside for a control", coveredBefore && !covered)
+            reached("smaller for a control", frame.pixelScale < free.pixelScale)
+            reached("a control stays covered", covered)
+            if (covered) assertFalse(layout.hasPlaceBesideControls(frame), where())
+            if (space.controls.isEmpty() || both.first { it != frame.side } in sides) {
+                assertEquals(sides.size == 2 || frame.side !in sides, frame.canSwapSide, where())
+            }
+            reached("away from its side", frame.dockFallbackActive)
+            reached("1.0 rule on the right", frame.side == CalculatorDock.RIGHT && kept == null &&
+                preferences.dock == CalculatorDock.AUTO && preferences.autoRule == CalculatorAutoRule.VERSION_1_0)
+
+            // Opening, settling AUTO's side and asking again never moves anything.
+            val memory = SidecarAutoSide()
+            val opened = layout.arrange(null, shown = false)
+            val first = layout.arrange(memory.side)
+            assertEquals(opened.frame, first.frame, where())
+            repeat(3) {
+                memory.settle(layout.arrange(memory.side).frame)
+                assertEquals(first.seen(), layout.arrange(memory.side).seen(), where())
+            }
+            // Neither do the badge's own settings, for the shown calculator or for one moved in 1.0.
+            val openedFrame = checkNotNull(first.frame)
+            val movedIn10 = preferences.dock == CalculatorDock.AUTO && preferences.autoRule == CalculatorAutoRule.VERSION_1_0
+            CalculatorBadgeCorner.entries.forEach { corner ->
+                val other = preferences.copy(badgeCorner = corner)
+                assertEquals(openedFrame.side, layout.arrange(memory.side, preferences = other).frame?.side, where())
+                if (movedIn10) assertEquals(openedFrame.side, layout.arrange(preferences = other).frame?.side, where())
+            }
+            val toggled = preferences.copy(badgeVisible = !preferences.badgeVisible)
+            assertEquals(openedFrame.side, layout.arrange(memory.side, preferences = toggled).frame?.side, where())
+            listOf(-1, 1).forEach { step ->
+                // A size that fits on its own side again brings a calculator back that was away from it.
+                val resized = openedFrame.resized(preferences, step)
+                val back = openedFrame.dockFallbackActive && layout.copy(preferences = resized).hasRoom(preferences.dock)
+                if (space.controls.isEmpty() || !openedFrame.dockFallbackActive) assertEquals(
+                    if (back) preferences.dock else openedFrame.side,
+                    layout.arrange(memory.side, preferences = resized).frame?.side,
+                    where()
+                )
+            }
+
+            // A drag ends where it was released, now and when the inventory is opened again. Controls of other
+            // mods may keep it from there, so that part is checked without them.
+            assertEquals(preferences, openedFrame.dragged(preferences, openedFrame.x, openedFrame.y), where())
+            val x = openedFrame.x + random.nextInt(81) - 40
+            val y = openedFrame.y + random.nextInt(81) - 40
+            val dragged = openedFrame.dragged(preferences, x, y)
+            val travel = openedFrame.travel
+            if (controls.isEmpty()) listOf(memory.side, null).forEach { side ->
+                val released = checkNotNull(layout.arrange(side, preferences = dragged).frame)
+                assertEquals(
+                    Triple(openedFrame.side, x.coerceIn(travel.left, travel.right), y.coerceIn(travel.top, travel.bottom)),
+                    Triple(released.side, released.x, released.y),
+                    "dragged to $x,$y in ${where()}"
+                )
+            }
+            if (openedFrame.canSwapSide) {
+                val swapped = checkNotNull(layout.arrange(memory.side, preferences = openedFrame.swapped(preferences)).frame)
+                assertTrue(swapped.side != openedFrame.side && !swapped.dockFallbackActive, where())
+            }
+        }
+        // The generated inventories reach every rare state often enough to mean something.
+        reached.forEach { (state, count) -> assertTrue(count >= 200, "$state only $count times") }
     }
 
     @Test
@@ -611,7 +1562,7 @@ class CalculatorArchitectureTest {
         // Sidecar drags stay on their side; distance is measured from the inventory edge.
         val (inventoryLeft, inventoryRight) = centeredInventory(baseline)
         val sidecar = checkNotNull(
-            CalculatorPresentationLayout.sidecar(640, 360, 3, inventoryLeft, inventoryRight, defaults, 34)
+            sidecarBeside(640, 360, 3, inventoryLeft, inventoryRight, defaults, 34)
         )
         val dragged = sidecar.dragged(defaults, inventoryRight + 100, 0)
         assertEquals(0.0, dragged.sidecarDistance)
@@ -619,7 +1570,7 @@ class CalculatorArchitectureTest {
         val toEdge = sidecar.dragged(defaults, 0, 400)
         assertEquals(1.0, toEdge.sidecarDistance)
         val moved = checkNotNull(
-            CalculatorPresentationLayout.sidecar(640, 360, 3, inventoryLeft, inventoryRight, toEdge, 34)
+            sidecarBeside(640, 360, 3, inventoryLeft, inventoryRight, toEdge, 34)
         )
         assertTrue(moved.bounds().left >= 34 && moved.bounds().bottom <= 360)
     }
@@ -920,7 +1871,7 @@ class CalculatorArchitectureTest {
         val dedicated = CalculatorPresentationLayout.dedicated(baseline.width, baseline.height, 3, defaults)
         val (invLeft, invRight) = centeredInventory(baseline)
         val sidecar = checkNotNull(
-            CalculatorPresentationLayout.sidecar(baseline.width, baseline.height, 3, invLeft, invRight, defaults, 34)
+            sidecarBeside(baseline.width, baseline.height, 3, invLeft, invRight, defaults, 34)
         )
 
         // Dedicated Tab ring wraps predictably: Entry -> Keypad -> toolbar toggle..Reset -> Entry.
@@ -955,7 +1906,7 @@ class CalculatorArchitectureTest {
         listOf(
             dedicated to CalculatorPresentationLayout.dedicated(baseline.width, baseline.height, 3, hidden),
             sidecar to checkNotNull(
-                CalculatorPresentationLayout.sidecar(baseline.width, baseline.height, 3, invLeft, invRight, hidden, 34)
+                sidecarBeside(baseline.width, baseline.height, 3, invLeft, invRight, hidden, 34)
             )
         ).forEach { (expanded, collapsed) ->
             val toggle = CalculatorPresentationControl.TOGGLE_TOOLBAR
@@ -1000,7 +1951,7 @@ class CalculatorArchitectureTest {
         // Toolbar availability and honest dock fallback when requested right side cannot fit.
         val narrowRightPref = defaults.copy(dock = CalculatorDock.RIGHT)
         val forcedLeft = checkNotNull(
-            CalculatorPresentationLayout.sidecar(640, 360, 3, occupiedLeft = 260, occupiedRight = 560, narrowRightPref, 34)
+            sidecarBeside(640, 360, 3, occupiedLeft = 260, occupiedRight = 560, narrowRightPref, 34)
         )
         assertEquals(CalculatorDock.LEFT, forcedLeft.side)
         assertTrue(forcedLeft.dockFallbackActive)
@@ -1011,7 +1962,25 @@ class CalculatorArchitectureTest {
         val swapDesc = CalculatorNarration.describeControl(
             CalculatorPresentationControl.SWAP_SIDE, forcedLeft, CalculatorBindingLabels()
         )
-        assertTrue("right" in swapDesc.lowercase() && "left" in swapDesc.lowercase(), swapDesc)
+        assertEquals("No room on the right; docked left for now (swap unavailable)", swapDesc)
+
+        // Swap Side says when it will pin the side, and a side AUTO left for a while is reported like a pinned one.
+        fun swapText(space: SidecarSpace, preferences: CalculatorUiPreferences, kept: CalculatorDock? = null) =
+            CalculatorNarration.describeControl(
+                CalculatorPresentationControl.SWAP_SIDE,
+                CalculatorPresentationLayout.sidecar(space, 3, preferences, kept),
+                CalculatorBindingLabels()
+            )
+        val roomy = SidecarSpace(640, 360, GuiRect(232, 97, 408, 263))
+        val leftTaken = roomy.copy(obstacles = listOf(GuiRect(80, 97, 232, 263)))
+        assertEquals("Dock on right side and keep it there", swapText(roomy, defaults))
+        assertEquals("Dock on left side and keep it there", swapText(roomy, defaults, CalculatorDock.RIGHT))
+        assertEquals("Dock on left side", swapText(roomy, defaults.copy(dock = CalculatorDock.RIGHT)))
+        assertEquals(
+            "No room on the left; docked right for now (swap unavailable)",
+            swapText(leftTaken, defaults, CalculatorDock.LEFT)
+        )
+        assertEquals("Dock on other side (unavailable: not enough space)", swapText(leftTaken, defaults))
     }
 
     @Test
@@ -1180,12 +2149,12 @@ class CalculatorArchitectureTest {
 
             listOf(176, 195).forEach { containerWidth ->
                 val (invLeft, invRight) = centeredInventory(case, containerWidth)
-                val sidecar = CalculatorPresentationLayout.sidecar(case.width, case.height, case.guiScale, invLeft, invRight, defaults, 34)
+                val sidecar = sidecarBeside(case.width, case.height, case.guiScale, invLeft, invRight, defaults, 34)
                 if (expectSidecar) {
                     val frame = checkNotNull(sidecar) { "Expected sidecar to fit at $case" }
                     assertCompleteAndReachable(frame, case)
                     val rightTopShrunk = checkNotNull(
-                        CalculatorPresentationLayout.sidecar(
+                        sidecarBeside(
                             case.width,
                             case.height,
                             case.guiScale,
@@ -1197,7 +2166,7 @@ class CalculatorArchitectureTest {
                     )
                     assertCompleteAndReachable(rightTopShrunk, case)
                     val rightBottomShrunk = checkNotNull(
-                        CalculatorPresentationLayout.sidecar(
+                        sidecarBeside(
                             case.width,
                             case.height,
                             case.guiScale,
@@ -1382,5 +2351,77 @@ class CalculatorArchitectureTest {
         assertEquals(CalculatorTypography.PIXEL, CalculatorTypography.fromId(null))
         assertEquals(CalculatorTypography.PIXEL, CalculatorTypography.fromId("sans"))
         assertEquals(CalculatorTypography.CLEAN, CalculatorTypography.fromId("CLEAN"))
+    }
+
+    @Test
+    fun loadedViewersReportOnlyWhileConnectedAndEmiReplacesJei() {
+        val bridge = RecipeViewerBridge { mod, cause -> throw AssertionError("$mod failed", cause) }
+        val container = GuiRect(232, 97, 408, 263)
+        assertFalse(bridge.searchFocused)
+        assertEquals(null, bridge.listSide)
+        assertEquals(emptyList(), bridge.fixedControls(640, 360, container))
+
+        val jei = TestViewer(CalculatorDock.RIGHT, GuiRect(6, 334, 48, 354))
+        bridge.connect(RecipeViewerMod.JEI, jei)
+        assertTrue(bridge.isActive(RecipeViewerMod.JEI))
+        assertEquals(CalculatorDock.RIGHT, bridge.listSide)
+        assertEquals(listOf(jei.control), bridge.fixedControls(640, 360, container))
+        jei.searchFocused = true
+        assertTrue(bridge.searchFocused)
+
+        // EMI draws JEI's items itself, so the hidden JEI must neither claim space nor keys.
+        val emi = TestViewer(null, GuiRect(2, 338, 44, 358))
+        bridge.connect(RecipeViewerMod.EMI, emi)
+        assertFalse(bridge.isActive(RecipeViewerMod.JEI))
+        assertFalse(bridge.searchFocused)
+        assertEquals(null, bridge.listSide)
+        assertEquals(listOf(emi.control), bridge.fixedControls(640, 360, container))
+
+        // Reloading resources connects the plugins again.
+        val reloaded = TestViewer(CalculatorDock.LEFT, GuiRect(0, 0, 9, 9))
+        bridge.connect(RecipeViewerMod.EMI, reloaded)
+        assertEquals(listOf(reloaded.control), bridge.fixedControls(640, 360, container))
+        bridge.connect(RecipeViewerMod.REI, TestViewer(CalculatorDock.RIGHT, GuiRect(10, 10, 30, 30)))
+        assertEquals(null, bridge.listSide, "viewers on both sides leave neither side free")
+
+        bridge.disconnect(RecipeViewerMod.REI)
+        bridge.disconnect(RecipeViewerMod.EMI)
+        assertTrue(bridge.isActive(RecipeViewerMod.JEI))
+        bridge.disconnect(RecipeViewerMod.JEI)
+        assertFalse(bridge.searchFocused)
+    }
+
+    @Test
+    fun aFailingViewerIsReportedOnceAndLeavesTheOthersWorking() {
+        val container = GuiRect(232, 97, 408, 263)
+        listOf(IllegalStateException("broken"), NoSuchMethodError("other version")).forEach { cause ->
+            val failures = mutableListOf<Pair<RecipeViewerMod, Throwable>>()
+            val bridge = RecipeViewerBridge { mod, thrown -> failures += mod to thrown }
+            val rei = TestViewer(CalculatorDock.LEFT, GuiRect(610, 10, 630, 30))
+            val broken = TestViewer(CalculatorDock.RIGHT, GuiRect(0, 0, 9, 9), cause)
+            bridge.connect(RecipeViewerMod.EMI, broken)
+            bridge.connect(RecipeViewerMod.REI, rei)
+
+            repeat(3) {
+                assertEquals(listOf(rei.control), bridge.fixedControls(640, 360, container))
+                assertEquals(CalculatorDock.LEFT, bridge.listSide)
+                bridge.connect(RecipeViewerMod.EMI, broken)
+                assertFalse(bridge.isActive(RecipeViewerMod.EMI))
+            }
+            assertEquals(listOf<Pair<RecipeViewerMod, Throwable>>(RecipeViewerMod.EMI to cause), failures)
+        }
+    }
+
+    private class TestViewer(
+        override val listSide: CalculatorDock?,
+        val control: GuiRect,
+        private val failure: Throwable? = null
+    ) : RecipeViewer {
+        override var searchFocused = false
+
+        override fun fixedControls(screenWidth: Int, screenHeight: Int, container: GuiRect): List<GuiRect> {
+            failure?.let { throw it }
+            return listOf(control)
+        }
     }
 }

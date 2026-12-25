@@ -2,6 +2,39 @@
 
 Notable changes to MI-84 Calculator.
 
+## 1.1 - 2026-12-24
+
+Inventory mod compatibility for Minecraft 1.21.1 Fabric. Requires Java 21 and remains client-side only.
+See the [tested-mod list](docs/mod-compatibility.md) for versions, coverage and known layout limits.
+
+### Inventory compatibility
+
+- JEI, REI and EMI item lists now leave room for the calculator, toolbar and badge. Calculator input
+  stays separate from viewer search and shortcuts.
+- The layout accounts for supported mods' buttons, tabs and extra slots, including Trinkets,
+  Inventory Profiles Next and Inventory Tabs.
+- The calculator can dock beside Inventorio and Accessories' **Original** inventory layout.
+- Calculator mouse gestures no longer transfer items through supported sorting mods. InvMove pauses
+  movement while the calculator has focus or its separate screens are open.
+
+### Layout and controls
+
+- Automatic placement chooses the side with more usable space and keeps it while it fits.
+- Dragging the header or using **Swap Side** saves your preferred side. **Reset Layout** or **Auto**
+  in Settings restores automatic placement.
+- The badge can use any corner and moves around supported controls.
+- Open recipe-book category tabs are included in the layout.
+- In narrow windows, the badge moves to preserve a manually selected calculator side.
+- A stack dragged from the inventory and released over the calculator stays on the pointer.
+- Keys such as Ctrl+Q no longer act on inventory items while the calculator has focus.
+- The packaged mod icon now matches the Modrinth project icon.
+
+### Upgrading
+
+Saved work and settings from 1.0 still load. A calculator moved in 1.0 keeps its previous placement
+rule until moved again or reset; Settings identifies this as **Auto (as in 1.0)**. Version 1.0 can
+read 1.1 save files, but ignores the new settings and removes them when it saves.
+
 ## 1.0 - 2026-12-23
 
 A redesigned calculator interface and expanded mathematics tools for Minecraft 1.21.1 Fabric.

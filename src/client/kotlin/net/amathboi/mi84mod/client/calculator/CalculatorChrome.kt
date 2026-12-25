@@ -1,5 +1,6 @@
 package net.amathboi.mi84mod.client.calculator
 
+import net.amathboi.mi84mod.client.calculator.ui.BadgePlacement
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorBindingLabels
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorClickSound
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorColorway
@@ -239,12 +240,18 @@ object CalculatorChrome {
 }
 
 /** Inventory badge that opens/toggles the calculator; replaces the ambiguous 0.3 `X` button. */
-class CalculatorBadge(x: Int, y: Int, onPress: OnPress) :
-    Button(x, y, SIZE, SIZE, Component.translatable("mi84_calc.badge"), onPress, DEFAULT_NARRATION) {
+class CalculatorBadge(onPress: OnPress) :
+    Button(0, 0, SIZE, SIZE, Component.translatable("mi84_calc.badge"), onPress, DEFAULT_NARRATION) {
     private var lastTooltipKey: String? = null
 
     init {
         refreshTooltip()
+    }
+
+    /** Shows the badge at [bounds], or hides it when there is no place for it. */
+    fun moveTo(bounds: GuiRect?) {
+        visible = bounds != null
+        bounds?.let { setPosition(it.left, it.top) }
     }
 
     private fun refreshTooltip() {
@@ -277,6 +284,6 @@ class CalculatorBadge(x: Int, y: Int, onPress: OnPress) :
     }
 
     companion object {
-        const val SIZE = 20
+        const val SIZE = BadgePlacement.SIZE
     }
 }

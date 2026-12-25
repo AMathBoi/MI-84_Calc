@@ -1,7 +1,7 @@
 # MI-84 documentation
 
 Start with the installation and controls in the README. Use the references below for exact entry
-rules, menu behavior and known differences. They describe MI-84, rather than every TI-84 feature.
+rules, menu behavior and known differences in MI-84.
 
 ## Using the mod
 
@@ -10,12 +10,15 @@ rules, menu behavior and known differences. They describe MI-84, rather than eve
 - [Release history and upgrade notes](../CHANGELOG.md)
 - [Modrinth description](../MODRINTH.md) and [project icon](branding/README.md)
 - [Gallery screenshots and captions](gallery/README.md)
+- [Inventory compatibility: tested mods, versions and limits](mod-compatibility.md)
 
 ## Keys and entry
 
 - [All 50 keys in their Normal, 2nd and Alpha layers](../BUTTON_MATRIX.md)
 - [Index of the behavior references by topic](../BUTTON_REFERENCE.md)
 - [Typing on Home](reference/scalar-entry.md)
+- [Recipe viewer integration](reference/item-viewers.md)
+- [Inventory integration](reference/inventory-mods.md)
 - [Editing lines, long entries, lists](reference/editing-and-lists.md)
 - [Powers, raised exponents, `Y₁(3)`, open brackets](reference/expression-rules.md)
 - [Error screens and Goto](reference/home-errors.md)

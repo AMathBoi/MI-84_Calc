@@ -1,0 +1,536 @@
+{
+  "about": "Pinned third-party mods for optional compatibility test clients (-Pmi84.compatProfile=<name>). Never bundled with MI-84.",
+  "minecraft": "1.21.1",
+  "profiles": {
+    "jei": [
+      "jei",
+      "mezz-config"
+    ],
+    "rei": [
+      "rei",
+      "architectury-api",
+      "cloth-config"
+    ],
+    "emi": [
+      "emi"
+    ],
+    "jei-emi": [
+      "jei",
+      "mezz-config",
+      "emi"
+    ],
+    "buttons": [
+      "crafting-tweaks",
+      "chest-tracker",
+      "waystones",
+      "patchouli",
+      "better-advancements",
+      "balm",
+      "yacl"
+    ],
+    "drawn": [
+      "inventory-profiles-next",
+      "libipn",
+      "inventory-tabs",
+      "travelersbackpack",
+      "polymorph",
+      "cloth-config",
+      "cardinal-components-api"
+    ],
+    "trinkets": [
+      "trinkets"
+    ],
+    "accessories": [
+      "accessories",
+      "owo-lib"
+    ],
+    "inventorio": [
+      "inventorio",
+      "yarrp",
+      "cloth-config"
+    ],
+    "sophisticated": [
+      "sophisticated-backpacks-unoffical-fabric-port",
+      "sophisticated-core-unofficial-fabric-port",
+      "forge-config-api-port"
+    ],
+    "recipe-book": [
+      "better-recipe-book",
+      "architectury-api"
+    ],
+    "effect-bars": [
+      "status-effect-bars",
+      "cloth-config"
+    ],
+    "modpack": [
+      "jei",
+      "mezz-config",
+      "crafting-tweaks",
+      "chest-tracker",
+      "waystones",
+      "patchouli",
+      "better-advancements",
+      "balm",
+      "yacl",
+      "trinkets"
+    ],
+    "modpack-input": [
+      "jei",
+      "mezz-config",
+      "trinkets",
+      "inventory-profiles-next",
+      "libipn",
+      "crafting-tweaks",
+      "balm",
+      "waystones",
+      "mouse-tweaks",
+      "appleskin",
+      "invmove",
+      "cloth-config",
+      "mouse-wheelie",
+      "item-scroller",
+      "malilib",
+      "inventory-essentials"
+    ],
+    "modpack-drawn": [
+      "jei",
+      "mezz-config",
+      "inventory-profiles-next",
+      "libipn",
+      "inventory-tabs",
+      "travelersbackpack",
+      "polymorph",
+      "cloth-config",
+      "cardinal-components-api",
+      "trinkets",
+      "chest-tracker",
+      "waystones",
+      "balm",
+      "yacl"
+    ],
+    "mouse": [
+      "mouse-tweaks",
+      "inventory-essentials",
+      "balm",
+      "invmove",
+      "cloth-config"
+    ],
+    "mouse-wheelie": [
+      "mouse-wheelie"
+    ],
+    "item-scroller": [
+      "item-scroller",
+      "malilib"
+    ],
+    "controlify": [
+      "controlify",
+      "yacl"
+    ],
+    "mouse-tweaks": [
+      "mouse-tweaks"
+    ],
+    "inventory-essentials": [
+      "inventory-essentials",
+      "balm"
+    ],
+    "invmove": [
+      "invmove",
+      "cloth-config"
+    ],
+    "ipn": [
+      "inventory-profiles-next",
+      "libipn"
+    ],
+    "input-mods": [
+      "mouse-tweaks",
+      "inventory-essentials",
+      "balm",
+      "invmove",
+      "cloth-config",
+      "item-scroller",
+      "malilib",
+      "mouse-wheelie",
+      "inventory-profiles-next",
+      "libipn",
+      "controlify",
+      "yacl"
+    ],
+    "tooltips": [
+      "appleskin",
+      "shulkerboxtooltip",
+      "inventoryhudplus",
+      "modmenu",
+      "placeholder-api"
+    ],
+    "fancymenu": [
+      "fancymenu",
+      "konkrete",
+      "melody"
+    ],
+    "creative-groups": [
+      "inventory-item-groups"
+    ]
+  },
+  "mods": {
+    "jei": {
+      "module": "maven.modrinth:jei:VCxABAyw",
+      "version": "19.76.1.484",
+      "license": "MIT",
+      "file": "jei-1.21.1-fabric-19.76.1.484.jar",
+      "sha1": "657edddc98fa3e387426548d0079aec60a803dbf",
+      "sha512": "8751468c71ff32b9e6f34a9826cefb971ba84981965e76e6cec10fa65aaa22fb2daaded42aa3a8983077917c1e3dd716b180be47ea8b7a4f0b70bc2a2a98edb2"
+    },
+    "mezz-config": {
+      "module": "maven.modrinth:mezzconfig:PX8ilsBA",
+      "version": "0.7.6",
+      "license": "MIT",
+      "file": "mezz_config-1.21.1-fabric-0.7.6.jar",
+      "sha1": "3e07ce752e802e66b4caf052cce88e676573851f",
+      "sha512": "282826b74c87e2e6d5d15ae56de8d38f10474f16d42c20e437ccbcc1690fd5394fc655e6fad7c9c813089661a40e3417290bae192e22cfea4d6c0de6326cf7cf"
+    },
+    "rei": {
+      "module": "maven.modrinth:rei:aWzTESNC",
+      "version": "16.0.799+fabric",
+      "license": "MIT",
+      "file": "RoughlyEnoughItems-16.0.799-fabric.jar",
+      "sha1": "ea0efe8b13a52e9d8d5a18d062810117a7efec0f",
+      "sha512": "e4b16c69dc3cc4f7a13c1e285ff0914fd065ca1973450244ac0551f59bcd1247febedbef73c3f89ee4e684f037e3225a7b0d49138292df9303742c12f30010b6"
+    },
+    "emi": {
+      "module": "maven.modrinth:emi:on5GT1qh",
+      "version": "1.1.24+1.21.1+fabric",
+      "license": "MIT",
+      "file": "emi-1.1.24+1.21.1+fabric.jar",
+      "sha1": "6abcf2a10a629e401bff73a8fd1ad328a72b1482",
+      "sha512": "2680e7b0a93152d4220afdc30a0452c911dc4b5c9ce1db1b7246c21b777bc2a1945fe97c98c09941d31b7478ae357135a1ef51cd3ba92d08dce35202a830b70d"
+    },
+    "architectury-api": {
+      "module": "maven.modrinth:architectury-api:WklfM1A0",
+      "version": "13.0.12+fabric",
+      "license": "LGPL-3.0-only",
+      "file": "architectury-13.0.12-fabric.jar",
+      "sha1": "40207f77dcce4b19e64d2ad8ec53ecdf53147278",
+      "sha512": "e436b24aa54f9401bd0c3bfff95fd8df1fe44ebb7ea6e41aca0b337e09413265fbf96761065b8d7ebf3fabe45bd0fad0dee43d302efbf43e7bb8853dc9c821af"
+    },
+    "cloth-config": {
+      "module": "maven.modrinth:cloth-config:cJ3qekXn",
+      "version": "15.0.166+fabric",
+      "license": "LGPL-3.0-only",
+      "file": "cloth-config-15.0.166-fabric.jar",
+      "sha1": "7953cdac56f2849b7232c68e8bebb9168c8e312f",
+      "sha512": "f6f45ffb35a534d86cffd04131109c5011843ce910a17599485a9658e0697528e2735e8f2253fd7fc3ec8f46d7e0404275ff1bac2327644ed7219961aeaf9551"
+    },
+    "inventory-profiles-next": {
+      "module": "maven.modrinth:inventory-profiles-next:h1db7jG7",
+      "version": "fabric-1.21.1-2.2.6",
+      "license": "AGPL-3.0-or-later",
+      "file": "InventoryProfilesNext-fabric-1.21.1-2.2.6.jar",
+      "sha1": "a99471cb13f2c3c355ab3a61483580ccfa0d3693",
+      "sha512": "329ba98932110af7905e0108f96aef2750a2cc6a6eec6fdc7c4a6b3682a9886d91b695ecc9677c2a619d829642a1f795dd01c32564f18e0151a861c9e3a158b1"
+    },
+    "libipn": {
+      "module": "maven.modrinth:libipn:PSscYPRs",
+      "version": "fabric-1.21.1-6.6.3",
+      "license": "AGPL-3.0-or-later",
+      "file": "libIPN-fabric-1.21.1-6.6.3.jar",
+      "sha1": "0fdc425d1fc0ad8703256f43deadcadee4328eea",
+      "sha512": "765991facc85b2cbc5a40c5ddc506da16f18a5c43de7c42757195dbc8d43e09573504602d3695de0054e5a868c6368fca7ad982738f509ba17a68d373532d16c"
+    },
+    "trinkets": {
+      "module": "maven.modrinth:trinkets:JagCscwi",
+      "version": "3.10.0",
+      "license": "MIT",
+      "file": "trinkets-3.10.0.jar",
+      "sha1": "f54756f938c7c273713b9f97d4a987eec551e892",
+      "sha512": "3ea846c945a0559696501ff65b373c8ee8fd9b394604e9910b4ed710c3e07cadc674a615a2c3b385951a42253a418201975df951b3100053ed39afadc70221c9"
+    },
+    "accessories": {
+      "module": "maven.modrinth:accessories:YZ9RWTNl",
+      "version": "1.1.0-beta.54+1.21.1",
+      "license": "MIT",
+      "file": "accessories-fabric-1.1.0-beta.54+1.21.1.jar",
+      "sha1": "e1165f3d5b31d4296f932ec1bc428f2a832c5def",
+      "sha512": "4b83f2f00db833ac7dc7cabe2f74c9df7067c35170b9e7aeb794a85038f7b34bc4d40ce92e16e142358c5cf4b6f3ca3866155592c4dc80beb818f6e28bfa9799"
+    },
+    "owo-lib": {
+      "module": "maven.modrinth:owo-lib:7B3jQilk",
+      "version": "0.13.0-alpha.15.1+1.21",
+      "license": "MIT",
+      "file": "owo-lib-0.13.0-alpha.15.1+1.21.jar",
+      "sha1": "5554b317bd0313ecb5ff09f4df4c3c3e99c60d8d",
+      "sha512": "837c2605544cae43677e10230102b085891dcfd455d38c10a2220b959858c9c99ee2b1748dbb330773c39e8be37c617940aecc245b4a7bc3248bcfba2b46840a"
+    },
+    "crafting-tweaks": {
+      "module": "maven.modrinth:crafting-tweaks:U9eZqQPe",
+      "version": "21.1.11+fabric-1.21.1",
+      "license": "LicenseRef-All-Rights-Reserved",
+      "file": "craftingtweaks-fabric-1.21.1-21.1.11.jar",
+      "sha1": "b428e5e64e16a671b7f620accffdf47b64375b92",
+      "sha512": "5255861f9b1dfb26112994902d6b9c7705a83a6764c8286f8763f7ee3ce2dd480d96f4768b687c0810f7d881006051bb48a3f385e558ce688f319eea689d8d90"
+    },
+    "balm": {
+      "module": "maven.modrinth:balm:miz9Tmdt",
+      "version": "21.0.68+fabric-1.21.1",
+      "license": "LicenseRef-All-Rights-Reserved",
+      "file": "balm-fabric-1.21.1-21.0.68.jar",
+      "sha1": "a30164cf0428448970a5c8e816a9a078e49fddd9",
+      "sha512": "4be80c0bffabfc1299191b094d9d1455e2edefc040e2d5c107d5d80495bc3f3890304de1ee1fc97d74288e38b1fed24a0c6685ae5b01d46d7fbbedd00dce7e59"
+    },
+    "polymorph": {
+      "module": "maven.modrinth:polymorph:ZPMmgVne",
+      "version": "1.2.0+1.21.1",
+      "license": "LGPL-3.0-or-later",
+      "file": "polymorph-fabric-1.2.0+1.21.1.jar",
+      "sha1": "3de2e606ffc8b4071237de209df163456ad4922a",
+      "sha512": "15bb45e3ef69c60688046ad4e73abf88a6bd25f622485888cb3205231a145f6faedad2487089eb0909991be8fc05f4fcca8ad0034575f1d95b8c4e3f74837659"
+    },
+    "inventory-tabs": {
+      "module": "maven.modrinth:inventory-tabs:kH13neOQ",
+      "version": "1.4.4+1.21",
+      "license": "LGPL-3.0-or-later",
+      "file": "inventory-tabs-1.4.4+1.21.jar",
+      "sha1": "c6e710dc1e1c35b8576aa0770c406f8cfff3f10c",
+      "sha512": "c858bac0f7fbd16670ed23c0c1dfd55aaa741d8508c61037d1960832976aba6dcaf7ccbaca487417760b319d0517bc14c5891646a366843e0c1bf35be5b399ce"
+    },
+    "inventorio": {
+      "module": "maven.modrinth:inventorio:ZD9NX8Js",
+      "version": "1.11.0+1.21.1",
+      "license": "LicenseRef-All-Rights-Reserved",
+      "file": "inventorio-mc1.21.1-fabric-v1.11.0.jar",
+      "sha1": "bc603e1d52d2f2aced384d64b26cab4b3338b452",
+      "sha512": "b708b06533f046c6830917d5210e338062e28f473ec61d8715376fd0b44b88e8a64e42e24f68c8ad3f310a3390e0b7324a6436e467858945b5925fdcc4a9dda3"
+    },
+    "yarrp": {
+      "module": "maven.modrinth:yarrp:rKCtRipc",
+      "version": "0.2.0+1.21.1",
+      "license": "MPL-2.0",
+      "file": "yarrp-mc1.21.1-fabric-v0.2.0.jar",
+      "sha1": "ef83a1e197a3724daa1b0d557052cc326d1d3aee",
+      "sha512": "4bb3e434935b09220125710261c637b9bc985a7102aa77171e022091e7923d2f1736963a0fb9bd0fecb7cb9f7d1360812c3ab2297dcaab71a184dee7f47ea99f"
+    },
+    "travelersbackpack": {
+      "module": "maven.modrinth:travelersbackpack:BqIKn7m0",
+      "version": "1.21.1-10.1.41",
+      "license": "LGPL-3.0-only",
+      "file": "travelersbackpack-fabric-1.21.1-10.1.41.jar",
+      "sha1": "900079fd2c7fd9537315c099d5c5a8283055a992",
+      "sha512": "22199c8d4e88a88187568586b058152f2364dd9f71df4f684f91189796f5c062c04ea45f5859759f7b8c6d5a29454e5148b27b40bbc88200a3f29086cd2c2c42"
+    },
+    "cardinal-components-api": {
+      "module": "maven.modrinth:cardinal-components-api:nLsCe2VD",
+      "version": "6.1.3",
+      "license": "MIT",
+      "file": "cardinal-components-api-6.1.3.jar",
+      "sha1": "e762f5205c0fd0f9bed1c04432bf9b51ec832882",
+      "sha512": "db52fc8c4f14dda723b69eec5a52a693fcb1db72e97114cb530ac8a306d95c13a4234ea54bc6e632134038cb05ba551b5240b9187562fb775a4c7bacb681eff1"
+    },
+    "sophisticated-backpacks-unoffical-fabric-port": {
+      "module": "maven.modrinth:sophisticated-backpacks-unoffical-fabric-port:nHhuPdda",
+      "version": "1.21.1-3.23.4.3.106",
+      "license": "LGPL-3.0-only",
+      "file": "sophisticatedbackpacks-1.21.1-3.23.4.3.106.jar",
+      "sha1": "7f6af600a58863dfcebe5e3d3ce5e2a4bcabcbd3",
+      "sha512": "04c0c22489a16d782b644ec7ad6aa5bf4353614148a9fb1e152e9ec6c72be14d36b1c0793c25b720f2baf85aa299fc6585b4ee1991de25ac426166dc72fb0def"
+    },
+    "sophisticated-core-unofficial-fabric-port": {
+      "module": "maven.modrinth:sophisticated-core-unofficial-fabric-port:ZLVrtF0Q",
+      "version": "1.21.1-1.2.9.21.168",
+      "license": "LGPL-3.0-only",
+      "file": "sophisticatedcore-1.21.1-1.2.9.21.168.jar",
+      "sha1": "43a95dfa338a2a6ba3ea33a5efa0ac040331e50c",
+      "sha512": "330489fa3434702a01aa1a98d46eca5d155cb4c2dd25b30c70f6afb29a8d027381cf395d5965b3c46df899bb96675536604302d9db6273f624ba959f4009ce25"
+    },
+    "forge-config-api-port": {
+      "module": "maven.modrinth:forge-config-api-port:N5qzq0XV",
+      "version": "v21.1.6-1.21.1-Fabric",
+      "license": "MPL-2.0",
+      "file": "ForgeConfigAPIPort-v21.1.6-1.21.1-Fabric.jar",
+      "sha1": "18bf1f21cd2db6dcd4e42db85eae54e2a49a48ee",
+      "sha512": "cd9296e78ba969f7aed6e3692aa25eb61c102c79c55ca5f9592576bacaa26feab5d5d48fa30cf07ca852e0f1d42afc4d4558feff69a67b225183d2bc15898cf9"
+    },
+    "chest-tracker": {
+      "module": "maven.modrinth:chest-tracker:3MLcSYh8",
+      "version": "2.6.7+1.21.1",
+      "license": "LGPL-3.0-only",
+      "file": "chesttracker-2.6.7+1.21.1.jar",
+      "sha1": "587ada6947f32892fd410e918d52ac4f83638a15",
+      "sha512": "f5f32f99d40f7f62d18b190f1b61ee4a1a0a24e0dc807b46eb53ed40d456cc18dab37f67290eff0741cfebdeb2294888f1dd69b1e884868cf7f91e556f6077f0"
+    },
+    "yacl": {
+      "module": "maven.modrinth:yacl:o3cDn8Vp",
+      "version": "3.8.2+1.21.1-fabric",
+      "license": "LGPL-3.0-or-later",
+      "file": "yet_another_config_lib_v3-3.8.2+1.21.1-fabric.jar",
+      "sha1": "e075503382f70715ab9fc6f66d603397a86eb3e0",
+      "sha512": "353169f85fa63e73ce9bdd0d4ddce54e3cbc4d71153a93c982f74c68fd93325986663f94fc2f2b10f4427e8b15a0485c608c5587b3840d933204b50ea4cb6d4c"
+    },
+    "waystones": {
+      "module": "maven.modrinth:waystones:uapItfsF",
+      "version": "21.1.48+fabric-1.21.1",
+      "license": "LicenseRef-All-Rights-Reserved",
+      "file": "waystones-fabric-1.21.1-21.1.48.jar",
+      "sha1": "4ea6689788d6db2a543fe69a3d68781af2af4e8c",
+      "sha512": "461d691cb2569f0b32d340528b177e47438d66bfcaf8b5289b61ddcd429b9b9b0c8dbe40225cbda5321f90ae8719d92bee5c38c794377936540ae5820fb56716"
+    },
+    "patchouli": {
+      "module": "maven.modrinth:patchouli:XIjNwQkI",
+      "version": "1.21.1-93-fabric",
+      "license": "CC-BY-NC-SA-3.0",
+      "file": "Patchouli-1.21.1-93-FABRIC.jar",
+      "sha1": "693eb5235ccbcef67569bd62d6c5dd34c4d73459",
+      "sha512": "a757d9a4db93ad7b7349ba0f4bec476202a988de05a03fa679f9b92ec9e3a7961e793bcd7c0ddfb7fe2239993d230fff812cf949ffad180a5cc4e31ce4dcc7a8"
+    },
+    "better-advancements": {
+      "module": "maven.modrinth:better-advancements:j80BmLRo",
+      "version": "0.4.3.21",
+      "license": "LicenseRef-Dont-Be-a-Jerk",
+      "file": "BetterAdvancements-Fabric-1.21.1-0.4.3.21.jar",
+      "sha1": "f6c6193c8711340e52645b65dbb7ffde7fbf6f30",
+      "sha512": "7f0eaf623a357b5fab04faef4133651ec0972206f404619350d71ade632132d041ee1a93ab287ef16d18b99d73cae508da5fe8766ecc40f20bd131ba20edc0dc"
+    },
+    "invmove": {
+      "module": "maven.modrinth:invmove:nOwgsiRT",
+      "version": "0.9.3+1.21.1-fabric",
+      "license": "LGPL-3.0-only",
+      "file": "InvMove-0.9.3+1.21.1-Fabric.jar",
+      "sha1": "87c3fc1519f31e17c6ad27b108a3a3304d52a5f9",
+      "sha512": "18b19ff3b39c82399e4fa98a20f682191c34cfcc7774d8ba8cb7941ef6c318f48b6dfdf34a743b8580bbfff0e8073c53b3c836ea1b8bb44e379363ce805ffce9"
+    },
+    "item-scroller": {
+      "module": "maven.modrinth:item-scroller:BmE8Lr1a",
+      "version": "0.24.60",
+      "license": "LGPL-3.0-only",
+      "file": "itemscroller-fabric-1.21-0.24.60.jar",
+      "sha1": "6021424b738c3810b635cf66718daff0486e4a60",
+      "sha512": "3accb47401932c7ee7b6660d3256a1cefbf05f7bad25b88a73a32c6481c573a3d3df4528b7f66c4eb254893c555e0d2b4f450109fa2045574e84b109978316d5"
+    },
+    "malilib": {
+      "module": "maven.modrinth:malilib:C99LEy6r",
+      "version": "0.21.10",
+      "license": "LGPL-3.0-only",
+      "file": "malilib-fabric-1.21-0.21.10.jar",
+      "sha1": "e2699ef71618c54fc03c6c8b28e336603596dcef",
+      "sha512": "9f70b4605ea23f8c8b519622a6cbdcac6c8934c70bab3b8ea2d5da071a37e71ff74406d2e154c5ba4ebc7772d76e97ae94f5760e71632bd8a11d23ae8ae9a111"
+    },
+    "mouse-tweaks": {
+      "module": "maven.modrinth:mouse-tweaks:ylmBQ38A",
+      "version": "1.21-2.26-fabric",
+      "license": "BSD-3-Clause",
+      "file": "MouseTweaks-fabric-mc1.21-2.26.jar",
+      "sha1": "ee81af33a5606ef2cd057e075833d7c69836c210",
+      "sha512": "1744a48a47aedcbf19a0a93f78473cf0221fc4782852dca7fc02685719174664b4f9d95d353fcfc16902ac3815594511ba6d9ab14391f9b7e25ec9b2e777927a"
+    },
+    "inventory-essentials": {
+      "module": "maven.modrinth:inventory-essentials:lKFYMPdR",
+      "version": "21.1.20+fabric-1.21.1",
+      "license": "LicenseRef-All-Rights-Reserved",
+      "file": "inventoryessentials-fabric-1.21.1-21.1.20.jar",
+      "sha1": "dd5035284020e035a341ab3b36edd9abda6ff2b1",
+      "sha512": "4eaeb447b8bddbc746bf9ab1401c724623c487726ec9c6a5e45be653afce779dc4866d80c9905fe19562d9ac77b2980ec75fc7a91c732965db4db6aecb26b160"
+    },
+    "controlify": {
+      "module": "maven.modrinth:controlify:y9bu5RxH",
+      "version": "3.0.1+lts",
+      "license": "LGPL-3.0-or-later",
+      "file": "controlify-3.0.1+lts+1.21.1-fabric.jar",
+      "sha1": "a22471e6c2bef729e811d9a1e2b391d4b686da11",
+      "sha512": "55fa83d2a332bd8d26624a95043bb38a28028154982ee4a7d7560df380582a68985c13c6c73e55f1047010d7be2c6bb38f1bb67fe5f4eddb2b6c99f04caf25c0"
+    },
+    "mouse-wheelie": {
+      "module": "maven.modrinth:mouse-wheelie:aEN4O6Ig",
+      "version": "1.16.7+mc1.21.1",
+      "license": "Apache-2.0",
+      "file": "mouse-wheelie-1.16.7+mc1.21.1.jar",
+      "sha1": "bd96fefe0a2d91ec268c5255706e93140d1bdcfc",
+      "sha512": "dda025b0a184dddb3f3b24aa91fd01542a909657453e22157d2a8870ac9d4edf70518911e8fa2434422690d4cce20cc92b874b8a46336ba84c73b64f7756d33e"
+    },
+    "better-recipe-book": {
+      "module": "maven.modrinth:brb:rj0f0Vtq",
+      "version": "1.10.0-rc5+1.21",
+      "license": "MIT",
+      "file": "brb-1.10.0-rc5+1.21.jar",
+      "sha1": "5831fc725b9834cef7b445913a701310536b17ab",
+      "sha512": "0044ca62ec077034ac3c1bd7d592cc3dfe1bfd94fdab51bb0f23a28d3cefcad97261c6c0407a8afde15636137d49ab73d6af8b3f6ddbee216dc8540ea2940640"
+    },
+    "status-effect-bars": {
+      "module": "maven.modrinth:status-effect-bars:ramqgou6",
+      "version": "1.0.6",
+      "license": "LGPL-3.0-only",
+      "file": "status-effect-bars-1.0.6.jar",
+      "sha1": "c44856cace7ab4ccf37ede190ab1275dd1920af6",
+      "sha512": "3e33772836b72d05a169c853a87971f56ca202604486d50fc408b604eef697acc66274491d0ad85544ca2446af7d9172955a9b28b626c543118125fa812f9652"
+    },
+    "appleskin": {
+      "module": "maven.modrinth:appleskin:b5ZiCjAr",
+      "version": "3.0.6+mc1.21",
+      "license": "Unlicense",
+      "file": "appleskin-fabric-mc1.21-3.0.6.jar",
+      "sha1": "97452cfadfde1f8f8c67838643019eabafa58fbb",
+      "sha512": "accbb36b863bdeaaeb001f7552534f3bdf0f27556795cf8e813f9b32e7732450ec5133da5e0ec9b92dc22588c48ffb61577c375f596dc351f15c15ce6a6f4228"
+    },
+    "shulkerboxtooltip": {
+      "module": "maven.modrinth:shulkerboxtooltip:NSrItCES",
+      "version": "5.1.9+1.21.1-fabric",
+      "license": "MIT",
+      "file": "shulkerboxtooltip-fabric-5.1.9+1.21.1.jar",
+      "sha1": "3f119c2fe561235f5af384fba4dd7a4b6f1617c2",
+      "sha512": "0de3d88416303c58585bac11921ac60956ccd6dce164c70013e1721c8aef85f38d6440732edbfee50c9f7fa81733ee0b08b32d50dcd103132a6109bf516be56d"
+    },
+    "inventoryhudplus": {
+      "module": "maven.modrinth:inventoryhudplus:kHMlc7iV",
+      "version": "3.4.26",
+      "license": "LicenseRef-All-Rights-Reserved",
+      "file": "inventoryhud.fabric.1.21.1-3.4.26.jar",
+      "sha1": "eacbf082d653e9be288298a009609aa2e57b480f",
+      "sha512": "d6cf249ba96d57ba86a2798c955ef8321cde43c11028cd6b5b18b8e7877f55f710ddc01db9d54254d97fbbe0536c8e045e21167f5d04d1fe199a0fc547a09eb9"
+    },
+    "fancymenu": {
+      "module": "maven.modrinth:fancymenu:TigJYIK4",
+      "version": "3.11.2-1.21.1-fabric",
+      "license": "LicenseRef-DSMSLv3.1",
+      "file": "fancymenu_fabric_3.11.2_MC_1.21.1.jar",
+      "sha1": "6a552809f1ee0341775dbfbc7116100358d17e96",
+      "sha512": "ad38069aca486cd60ac3285965ca823f0689e31246b65d543b5b9ed3162e75dcacb0ef116387891a48e6d9a80d5835f69c2de0ea5aa14adee8e8dc95ecca80b5"
+    },
+    "konkrete": {
+      "module": "maven.modrinth:konkrete:Qvrc7DuG",
+      "version": "1.9.9-1.21-fabric",
+      "license": "Apache-2.0",
+      "file": "konkrete_fabric_1.9.9_MC_1.21.jar",
+      "sha1": "c521e23a8be17a941f4f95a76feba9df5e3de5d0",
+      "sha512": "6d4c65a0a9d51b2b956ba61f926f642e901573c9621289cf7a387996370fcab23c69ee6e698596965e9bd68b86b1e96e44295172a880a979105347719228ecf8"
+    },
+    "melody": {
+      "module": "maven.modrinth:melody:OqxSeb4n",
+      "version": "1.0.10-1.21-fabric",
+      "license": "MIT",
+      "file": "melody_fabric_1.0.10_MC_1.21.jar",
+      "sha1": "5624eea73f251c70a9489192d326f9b4aab3b13c",
+      "sha512": "a7e13e66d3d406b26ee7e5394ae84653d1b9a4f1e4151a2f925fb07869576d6a3b419ba5702bd1ff5bad91054a66f5071720e17f85e1579e8e4f83664bc3dc5e"
+    },
+    "modmenu": {
+      "module": "maven.modrinth:modmenu:6lgOkclV",
+      "version": "11.0.5",
+      "license": "MIT",
+      "file": "modmenu-11.0.5.jar",
+      "sha1": "2321d890a25b5985eba576d7cd8fe9a9c136e33d",
+      "sha512": "92e8e96267ff18d320903090f2ad9b32408a218919f5a0d578e232ad774c89d49a34a8271806652be7d6283f24e98432bc4af7f95855e78b843f9100d68696c7"
+    },
+    "placeholder-api": {
+      "module": "maven.modrinth:placeholder-api:U5bhVym2",
+      "version": "2.4.2+1.21",
+      "license": "LGPL-3.0-only",
+      "file": "placeholder-api-2.4.2+1.21.jar",
+      "sha1": "aa1b9a49f9f190dfe4825c502b150817dd2998c3",
+      "sha512": "fc13d3a5c048dbaab86318edaf8b6c6b46ef9f1d367e8f063d19f5a9b0da66c5ae419d92c8c4608edc89a01eb44d91ffcf017fea73f39b222cbd85e82f70a233"
+    },
+    "inventory-item-groups": {
+      "module": "maven.modrinth:inventory-item-groups:EXRQM3Qv",
+      "version": "1.5.3-fabric+1.21",
+      "license": "MIT",
+      "file": "inventory-item-groups-1.5.3-fabric+1.21.jar",
+      "sha1": "ed429d3b03806b061a4b3f30025d016eb8ebe00a",
+      "sha512": "cdc2b835c11a1a8daa3d5adc25e2479ede827add86625929fab218df2cde431d6a057a80c9bb250f9c88fa6bf22296a4f4db26056dfa95055162195bf5ae5e5c"
+    }
+  }
+}

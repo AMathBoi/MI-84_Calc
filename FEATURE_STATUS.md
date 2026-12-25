@@ -1,15 +1,16 @@
 # MI-84 feature status
 
-Current version 1.0 · Minecraft 1.21.1 Fabric · Java 21 · Client-side only
+Current version 1.1 · Minecraft 1.21.1 Fabric · Java 21 · Client-side only
 
 This page summarizes what the release supports and where coverage is limited. MI-84 is a TI-84-style
 calculator with its own implementation; it does not provide complete device compatibility.
 For individual keys, see the [button matrix](BUTTON_MATRIX.md). The
 [documentation index](docs/README.md) links the detailed behavior references.
 
-| Area | Available in 1.0 | Limits |
+| Area | Available in 1.1 | Limits |
 |---|---|---|
-| Interface | White, Black and Graphite shells; Pixel or Clean text; dedicated screen and Survival/Creative inventory dock; saved layout, Help and Settings | Dock falls back to a dedicated screen when space is tight |
+| Interface | White, Black and Graphite shells; Pixel or Clean text; dedicated screen and Survival/Creative inventory dock; automatic side, saved layout, badge corners, Help and Settings | Dock falls back to a dedicated screen when space is tight |
+| Other inventory mods | JEI, REI and EMI leave room for the calculator; it avoids other mods' buttons, tabs and slots; docks beside Inventorio and Accessories Original inventories | See [tested versions and coverage](docs/mod-compatibility.md); Accessories Experimental, chests, machines and backpacks have no docked view |
 | Input | All 50 on-screen keys, focused keyboard entry, token-aware Backspace, forward Delete, insert mode, keyboard navigation, rebindable shortcuts and Alpha lock | No clipboard integration or program/text-string editing |
 | Arithmetic | Real and complex values, scientific functions, scalar variables, Ans and history | Floating-point calculations; no claim of TI internal precision |
 | Math display | Raised exponents, stacked fractions, mixed numbers, roots, calculus templates and matrix grids in MathPrint; one-line Classic entry | `abs(`, `logBASE(` and `x√(` use text entry |
@@ -37,11 +38,12 @@ Home, Y= and template entries accept up to 200 characters. Cells and solver side
 WINDOW and TBLSET values accept 16. An insertion that exceeds a field's limit is refused visibly.
 See [editing](docs/reference/editing-and-lists.md#long-lines-and-limits).
 
-Existing save files load in 1.0. Older releases cannot preserve every new feature and truncate Y=
-equations longer than 31 characters. Back up calculator files before downgrading. The
-[changelog](CHANGELOG.md) describes changes to negative-sign entry and function evaluation.
+Existing save files load in 1.1, and 1.0 can still read files saved by 1.1. Releases before 1.0
+cannot preserve every new feature and truncate Y= equations longer than 31 characters. Back up
+calculator files before downgrading. The [changelog](CHANGELOG.md) describes changes to negative-
+sign entry and function evaluation.
 
-## Verification coverage
+## Tested displays and input
 
 The interface was checked on a virtual display at these resolution/GUI-scale combinations:
 
@@ -55,6 +57,9 @@ This coverage applies to the scenarios exercised at each size. It does not estab
 feature was tested at every combination. Smaller windows and GUI scale 1 have not been verified.
 Audible sound, screen-reader playback, desktop GPU performance and physical TI-84 behavior have not
 been verified. Minecraft tutorial toasts can temporarily cover part of a right-docked header.
+
+Controller input has not been verified. The [compatibility list](docs/mod-compatibility.md) separates
+final 1.1 checks from results carried forward from earlier builds.
 
 Detailed references distinguish simulator observations from official TI guide descriptions and
 record known differences where they affect use.

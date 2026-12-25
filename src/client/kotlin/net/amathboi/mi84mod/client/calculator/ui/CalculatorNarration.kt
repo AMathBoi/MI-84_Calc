@@ -266,19 +266,16 @@ object CalculatorNarration {
             "Settings"
         CalculatorPresentationControl.SWAP_SIDE -> when {
             frame == null -> "Dock on other side"
-            frame.dockFallbackActive && !frame.canSwapSide -> {
-                val req = frame.requestedDock.name.lowercase()
-                val actual = frame.side?.name?.lowercase() ?: "other side"
-                "Requested $req dock cannot fit; docked $actual (unavailable)"
-            }
             frame.dockFallbackActive -> {
-                val req = frame.requestedDock.name.lowercase()
-                val actual = frame.side?.name?.lowercase() ?: "other side"
-                "Requested $req dock cannot fit; docked $actual"
+                val (home, actual) = listOf(frame.homeSide, frame.side).map { it?.name?.lowercase() }
+                "No room on the $home; docked $actual for now (swap unavailable)"
             }
             !frame.canSwapSide -> "Dock on other side (unavailable: not enough space)"
-            frame.side == CalculatorDock.LEFT -> "Dock on right side"
-            else -> "Dock on left side"
+            else -> {
+                val other = if (frame.side == CalculatorDock.LEFT) "right" else "left"
+                val pins = if (frame.requestedDock == CalculatorDock.AUTO) " and keep it there" else ""
+                "Dock on $other side$pins"
+            }
         }
         CalculatorPresentationControl.SMALLER ->
             if (frame?.canShrink == false) "Smaller (at minimum size)" else "Smaller"

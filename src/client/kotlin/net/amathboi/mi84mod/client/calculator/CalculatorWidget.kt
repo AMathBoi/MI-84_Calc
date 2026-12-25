@@ -4,7 +4,6 @@ import net.amathboi.mi84mod.client.calculator.controller.CalculatorSession
 import net.amathboi.mi84mod.client.calculator.controller.GraphCalcController
 import net.amathboi.mi84mod.client.calculator.input.CalculatorInputEvent
 import net.amathboi.mi84mod.client.calculator.input.CalculatorKeyLayout
-import net.amathboi.mi84mod.client.calculator.ui.CalculatorDock
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorFocusState
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorFocusTarget
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorFrame
@@ -33,6 +32,7 @@ class CalculatorWidget(
     private val onClose: () -> Unit,
     private val onHelp: () -> Unit,
     private val onSettings: () -> Unit,
+    private val onReset: () -> Unit = { preferences.update { it.resetLayout() } },
     private val wrapFocus: Boolean = true,
     initialEntryFocused: Boolean = false
 ) : AbstractWidget(0, 0, 0, 0, Component.translatable("mi84_calc.calculator")) {
@@ -242,12 +242,10 @@ class CalculatorWidget(
             CalculatorPresentationControl.CLOSE -> { clearEntryFocus(); onClose() }
             CalculatorPresentationControl.HELP -> { clearEntryFocus(); onHelp() }
             CalculatorPresentationControl.SETTINGS -> { clearEntryFocus(); onSettings() }
-            CalculatorPresentationControl.SWAP_SIDE -> preferences.update {
-                it.copy(dock = if (current.side == CalculatorDock.LEFT) CalculatorDock.RIGHT else CalculatorDock.LEFT)
-            }
+            CalculatorPresentationControl.SWAP_SIDE -> preferences.update(current::swapped)
             CalculatorPresentationControl.SMALLER -> preferences.update { current.resized(it, -1) }
             CalculatorPresentationControl.LARGER -> preferences.update { current.resized(it, 1) }
-            CalculatorPresentationControl.RESET -> preferences.update { it.resetLayout() }
+            CalculatorPresentationControl.RESET -> onReset()
         }
     }
 

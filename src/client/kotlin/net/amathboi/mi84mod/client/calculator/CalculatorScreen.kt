@@ -3,7 +3,6 @@ package net.amathboi.mi84mod.client.calculator
 import net.amathboi.mi84mod.client.calculator.controller.CalculatorSession
 import net.amathboi.mi84mod.client.calculator.ui.CalculatorPresentationLayout
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.network.chat.Component
 import org.lwjgl.glfw.GLFW
 
@@ -15,7 +14,8 @@ import org.lwjgl.glfw.GLFW
  * Close return to origin. Tab / Shift-Tab traverse Entry -> Keypad -> Toolbar cleanly.
  */
 class CalculatorScreen(
-    private val returnToInventory: Boolean,
+    /** The inventory it was opened from, if any. */
+    private val returnTo: (() -> Screen?)? = null,
     private val session: CalculatorSession = CalculatorSession.shared,
     private val preferences: CalculatorUiPreferenceStore = CalculatorUiPreferenceStore.shared
 ) : Screen(Component.translatable("mi84_calc.screen.title")) {
@@ -115,11 +115,7 @@ class CalculatorScreen(
     override fun isPauseScreen(): Boolean = false
 
     private fun closeToOrigin() {
-        val player = minecraft?.player
-        if (returnToInventory && player != null) {
-            minecraft?.setScreen(InventoryScreen(player))
-        } else {
-            onClose()
-        }
+        val inventory = returnTo?.invoke()
+        if (inventory != null) minecraft?.setScreen(inventory) else onClose()
     }
 }
