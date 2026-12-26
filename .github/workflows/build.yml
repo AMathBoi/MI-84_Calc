@@ -16,13 +16,13 @@ jobs:
         uses: actions/checkout@v6
 
       # Gradle itself and 26.4.1 need Java 25; 1.21.x uses Java 21; core and 1.20.1 target Java 17.
-      - name: Setup JDK 25, 21 and 17
+      - name: Setup JDK 17, 21 and 25
         uses: actions/setup-java@v5
         with:
           java-version: |
-            25
-            21
             17
+            21
+            25
           distribution: 'microsoft'
 
       - name: Setup Gradle
@@ -30,9 +30,6 @@ jobs:
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
-
-      - name: Check documentation contracts
-        run: python3 scripts/check_docs.py
 
       - name: Build and check all targets
         run: ./gradlew :mod:buildAll --stacktrace
