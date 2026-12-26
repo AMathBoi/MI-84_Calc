@@ -1,5 +1,5 @@
 // Applied only when -Pmi84.compatProfile=<name> is given: adds the pinned third-party mods of one
-// profile from compat-mods.json to the development client. They are never compiled against, bundled
+// profile from mod/versions/<target>/compat-mods.json to the development client. They are never compiled against, bundled
 // or published, and a build without the property neither sees this file nor its repository.
 import groovy.json.JsonSlurper
 import java.io.ByteArrayOutputStream
@@ -11,7 +11,7 @@ import java.util.zip.ZipInputStream
 val profileName = providers.gradleProperty("mi84.compatProfile").get()
 
 @Suppress("UNCHECKED_CAST")
-val pins = JsonSlurper().parse(file("gradle/compat-mods.json"), "UTF-8") as Map<String, Any>
+val pins = JsonSlurper().parse(file("compat-mods.json"), "UTF-8") as Map<String, Any>
 
 @Suppress("UNCHECKED_CAST")
 val profiles = pins["profiles"] as Map<String, List<String>>

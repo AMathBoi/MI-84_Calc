@@ -11,7 +11,7 @@ from PIL import Image
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SHELL = ROOT / "src/client/resources/assets/mi84_calc/textures/calculator/block_classic.png"
+SHELL = ROOT / "mod/src/main/resources/assets/mi84_calc/textures/calculator/block_classic.png"
 SCREENSHOT = ROOT / "docs/images/graph-v1.0.png"
 OUTPUT = ROOT / "docs/branding"
 

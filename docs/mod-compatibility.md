@@ -3,9 +3,12 @@
 MI-84 1.1 supports the recipe viewers, inventory layouts and controls listed below. All are optional.
 This page records the versions tested and the restrictions that matter when using them together.
 
-Tests used Minecraft 1.21.1 Fabric, Fabric Loader 0.19.2, Fabric API 0.116.12 and Java 21 on Linux.
-They covered mouse and keyboard input in Survival and Creative inventories where applicable.
-Other mod versions, operating systems and controller input have not been verified.
+Full matrix tests used Minecraft 1.21.1 Fabric (Loader 0.19.2, Fabric API 0.116.12, Java 21, Linux),
+covering Survival and Creative inventories. Additional multi-version ports (`1.21.1-neoforge`,
+`1.21.11-fabric`, `26.4.1-fabric` (`~26.4`), `1.20.1-forge`, `1.20.1-fabric`) were verified with
+available viewers and mods for each target. On **1.20.1 Fabric** with Inventory Profiles Next, use
+Fabric Language Kotlin 1.14.4 and Fabric Loader 0.19.5+ (earlier FLK 1.13.11 crashes IPN at world
+load even without MI-84). EMI has no release for 1.21.11 or 26.4.x.
 
 Most checks were repeated on the final 1.1 calculator code. Entries marked **Earlier build** were
 tested during 1.1 development and were not repeated after the final toolbar adjustment. They are

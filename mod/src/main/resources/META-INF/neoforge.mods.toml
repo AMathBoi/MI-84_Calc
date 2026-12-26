@@ -1,0 +1,37 @@
+modLoader = "kotlinforforge"
+loaderVersion = "[5.11,)"
+license = "MIT"
+issueTrackerURL = "https://github.com/AMathBoi/MI-84_Calc/issues"
+
+[[mods]]
+modId = "mi84_calc"
+version = "${version}"
+displayName = "MI-84 Calculator"
+authors = "AMathBoi"
+displayURL = "https://github.com/AMathBoi/MI-84_Calc"
+logoFile = "assets/mi84_calc/icon.png"
+description = "A client-side TI-84-style graphing calculator for Minecraft with dedicated and inventory sidecar views, keyboard and mouse input, and three Block Classic colorways."
+
+[[mixins]]
+config = "mi84_calc.client.mixins.json"
+
+[[dependencies.mi84_calc]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft}]"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.mi84_calc]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${loader},)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.mi84_calc]]
+modId = "kotlinforforge"
+type = "required"
+versionRange = "[5.11,)"
+ordering = "NONE"
+side = "CLIENT"

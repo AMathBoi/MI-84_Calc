@@ -1,16 +1,16 @@
 # MI-84 feature status
 
-Current version 1.1 · Minecraft 1.21.1 Fabric · Java 21 · Client-side only
+Current version 1.1.1 · Minecraft 1.20.1 / 1.21.1 / 1.21.11 / 26.4.x (`~26.4`) · Fabric, NeoForge, Forge · Client-side only
 
 This page summarizes what the release supports and where coverage is limited. MI-84 is a TI-84-style
 calculator with its own implementation; it does not provide complete device compatibility.
 For individual keys, see the [button matrix](BUTTON_MATRIX.md). The
 [documentation index](docs/README.md) links the detailed behavior references.
 
-| Area | Available in 1.1 | Limits |
+| Area | Available in 1.1.1 | Limits |
 |---|---|---|
 | Interface | White, Black and Graphite shells; Pixel or Clean text; dedicated screen and Survival/Creative inventory dock; automatic side, saved layout, badge corners, Help and Settings | Dock falls back to a dedicated screen when space is tight |
-| Other inventory mods | JEI, REI and EMI leave room for the calculator; it avoids other mods' buttons, tabs and slots; docks beside Inventorio and Accessories Original inventories | See [tested versions and coverage](docs/mod-compatibility.md); Accessories Experimental, chests, machines and backpacks have no docked view |
+| Other inventory mods | JEI, REI and EMI (1.20.1 / 1.21.1; JEI and REI on 1.21.11 / 26.4.x) leave room for the calculator; avoids other mods' buttons, tabs and slots; docks beside Inventorio and Accessories Original inventories | See [tested versions and coverage](docs/mod-compatibility.md); EMI has no 1.21.11 / 26.4 release; Accessories Experimental, chests, machines and backpacks have no docked view |
 | Input | All 50 on-screen keys, focused keyboard entry, token-aware Backspace, forward Delete, insert mode, keyboard navigation, rebindable shortcuts and Alpha lock | No clipboard integration or program/text-string editing |
 | Arithmetic | Real and complex values, scientific functions, scalar variables, Ans and history | Floating-point calculations; no claim of TI internal precision |
 | Math display | Raised exponents, stacked fractions, mixed numbers, roots, calculus templates and matrix grids in MathPrint; one-line Classic entry | `abs(`, `logBASE(` and `x√(` use text entry |

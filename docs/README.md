@@ -53,6 +53,7 @@ rules, menu behavior and known differences in MI-84.
 ## Code
 
 - [Architecture and contribution guidelines](../ARCHITECTURE.md)
+- [Modules, Minecraft versions and loaders](targets.md)
 - [What each source file does](source-map.md)
 - [Fonts, their licenses and how to rebuild them](typography.md)
 - [Typed values, errors and tokens](reference/values-and-tokens.md)

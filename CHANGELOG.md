@@ -2,6 +2,32 @@
 
 Notable changes to MI-84 Calculator.
 
+## 1.1.1 - 2026-12-25
+
+Multi-version and multi-loader release of the 1.1 calculator. All six targets share the same
+calculator core, UI behavior and saved file format, and remain client-side only.
+
+### Supported targets
+
+- **Minecraft 1.21.1 (Fabric)** — Java 21, Fabric Loader 0.19.2+, Fabric API, Fabric Language Kotlin.
+- **Minecraft 1.21.1 (NeoForge)** — Java 21, NeoForge 21.1.200+, Kotlin for Forge 5.11+.
+- **Minecraft 1.21.11 (Fabric)** — Java 21, Fabric Loader 0.19.2+, Fabric API, Fabric Language Kotlin.
+  Includes JEI and REI integration (EMI has no 1.21.11 release).
+- **Minecraft 26.4.x (`~26.4`, Fabric)** — Java 25, Fabric Loader 0.20.1+, Fabric API, Fabric
+  Language Kotlin. Tested on 26.4 and 26.4.1; includes JEI and REI integration (EMI has no 26.4 release).
+- **Minecraft 1.20.1 (Forge)** — Java 17, Forge 47.2.0+, Kotlin for Forge 4.11+.
+- **Minecraft 1.20.1 (Fabric)** — Java 17, Fabric Loader 0.19.2+, Fabric API, Fabric Language Kotlin.
+  With Inventory Profiles Next on 1.20.1 Fabric, use Fabric Language Kotlin 1.14.4 and Fabric Loader 0.19.5+.
+
+### Packaging and compatibility
+
+- Split the calculator engine and renderers into a Minecraft-independent core module with Stonecutter
+  multi-target builds (`mi84_calc-1.1.1+<minecraft>-<loader>.jar`).
+- Saved history, variables, equations, lists, matrices, statistics, random state and UI preferences use
+  the same filenames and formats across all supported versions and loaders.
+- Fixed REI click focus after searching on Minecraft 1.21.11 and 26.4.x, and kept Minecraft's
+  input-idle framerate limiter awake while typing into the calculator.
+
 ## 1.1 - 2026-12-24
 
 Inventory mod compatibility for Minecraft 1.21.1 Fabric. Requires Java 21 and remains client-side only.

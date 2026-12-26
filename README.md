@@ -3,9 +3,9 @@
 A TI-84-style graphing calculator for Minecraft. Solve an expression, plot a graph or work with
 matrices using the on-screen keys or your keyboard. Open it in its own screen or beside your inventory.
 
-**Version 1.1** · Minecraft **1.21.1** · **Fabric** · Client-side only
+**Version 1.1.1** · Minecraft **1.20.1, 1.21.1, 1.21.11, 26.4.x** · **Fabric, NeoForge, Forge** · Client-side only
 
-[Download v1.1](https://github.com/AMathBoi/MI-84_Calc/releases/tag/v1.1) ·
+[Download v1.1.1](https://github.com/AMathBoi/MI-84_Calc/releases/tag/v1.1.1) ·
 [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) ·
 [Report a bug](https://github.com/AMathBoi/MI-84_Calc/issues)
 
@@ -13,16 +13,24 @@ matrices using the on-screen keys or your keyboard. Open it in its own screen or
 
 ## Install
 
-You need Java 21, Minecraft 1.21.1 and Fabric Loader 0.19.2 or newer.
+Choose the JAR matching your Minecraft version and mod loader from the
+[release page](https://github.com/AMathBoi/MI-84_Calc/releases/tag/v1.1.1):
 
-1. Install [Fabric API](https://modrinth.com/mod/fabric-api) and
-   [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) for Minecraft 1.21.1.
-2. Download `mi84_calc-1.1.jar` from the [release page](https://github.com/AMathBoi/MI-84_Calc/releases/tag/v1.1).
-3. Put all three mod JARs in your Minecraft profile's `mods` folder. Remove any older MI-84 JAR.
-4. Launch the game and press **H**.
+| Target JAR | Minecraft | Loader | Java | Required dependencies |
+|---|---|---|---|---|
+| `mi84_calc-1.1.1+1.21.1-fabric.jar` | 1.21.1 | Fabric 0.19.2+ | 21 | [Fabric API](https://modrinth.com/mod/fabric-api), [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) |
+| `mi84_calc-1.1.1+1.21.1-neoforge.jar` | 1.21.1 | NeoForge 21.1.200+ | 21 | [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge) 5.11+ |
+| `mi84_calc-1.1.1+1.21.11-fabric.jar` | 1.21.11 | Fabric 0.19.2+ | 21 | Fabric API, Fabric Language Kotlin |
+| `mi84_calc-1.1.1+26.4.1-fabric.jar` | 26.4.x (`~26.4`) | Fabric 0.20.1+ | 25 | Fabric API, Fabric Language Kotlin |
+| `mi84_calc-1.1.1+1.20.1-forge.jar` | 1.20.1 | Forge 47.2.0+ | 17 | Kotlin for Forge 4.11+ |
+| `mi84_calc-1.1.1+1.20.1-fabric.jar` | 1.20.1 | Fabric 0.19.2+ | 17 | Fabric API, Fabric Language Kotlin |
 
-Install MI-84 on your client; the server does not need it. Other Minecraft versions and mod loaders
-are not supported by this release.
+1. Install the required dependencies for your Minecraft version and loader (NeoForge and Forge do not need Fabric API).
+2. Put the dependency JARs and the matching MI-84 JAR in your profile's `mods` folder. Remove any older MI-84 JAR.
+3. Launch the game and press **H**.
+
+Install MI-84 on your client; the server does not need it. On Minecraft 1.20.1 Fabric with
+Inventory Profiles Next, use Fabric Language Kotlin 1.14.4 with Fabric Loader 0.19.5 or newer.
 
 ## Get started
 
@@ -106,14 +114,15 @@ performance have not been verified.
 
 ## Build and contribute
 
-With Java 21 installed, run:
+With Java 17, 21 and 25 installed, run (Gradle itself needs 25):
 
 ```sh
-./gradlew build
+./gradlew :mod:buildAll
 ```
 
-The mod JAR is written to `build/libs/`. Use `./gradlew runClient` to start a development client.
-See the [architecture](ARCHITECTURE.md), [source map](docs/source-map.md) and
+All six target JARs are written to `build/libs/`. Use `./gradlew :mod:<target>:runClient` (for
+example `:mod:1.21.1-fabric:runClient`) to start a development client. See the
+[architecture](ARCHITECTURE.md), [modules and targets](docs/targets.md), [source map](docs/source-map.md) and
 [behavior references](docs/README.md) before making changes.
 
 When reporting a bug, include your Minecraft and mod versions, window size, GUI scale, calculator

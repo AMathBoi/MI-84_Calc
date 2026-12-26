@@ -26,7 +26,7 @@ from fontTools.subset import Options, Subsetter
 from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parents[1]
-FONT_DIR = ROOT / "src/client/resources/assets/mi84_calc/font"
+FONT_DIR = ROOT / "mod/src/main/resources/assets/mi84_calc/font"
 
 # Fixed deterministic head timestamps (2026-12-21T00:00:00Z in Mac epoch seconds since 1904-01-01).
 FIXED_TIMESTAMP = 3880627200

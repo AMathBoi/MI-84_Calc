@@ -1,0 +1,36 @@
+modLoader = "kotlinforforge"
+loaderVersion = "[4.11,)"
+license = "MIT"
+issueTrackerURL = "https://github.com/AMathBoi/MI-84_Calc/issues"
+
+[[mods]]
+modId = "mi84_calc"
+version = "${version}"
+displayName = "MI-84 Calculator"
+authors = "AMathBoi"
+displayURL = "https://github.com/AMathBoi/MI-84_Calc"
+logoFile = "assets/mi84_calc/icon.png"
+description = "A client-side TI-84-style graphing calculator for Minecraft with dedicated and inventory sidecar views, keyboard and mouse input, and three Block Classic colorways."
+# Only the client needs the mod, whatever the server has.
+displayTest = "IGNORE_ALL_VERSION"
+
+[[dependencies.mi84_calc]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[${minecraft}]"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.mi84_calc]]
+modId = "forge"
+mandatory = true
+versionRange = "[${loader},)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.mi84_calc]]
+modId = "kotlinforforge"
+mandatory = true
+versionRange = "[4.11,)"
+ordering = "NONE"
+side = "CLIENT"

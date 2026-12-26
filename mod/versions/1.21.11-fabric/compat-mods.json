@@ -1,0 +1,57 @@
+{
+  "about": "Pinned third-party mods for optional compatibility test clients (-Pmi84.compatProfile=<name>). Never bundled with MI-84.",
+  "minecraft": "1.21.11",
+  "profiles": {
+    "jei": [
+      "jei",
+      "mezz-config"
+    ],
+    "rei": [
+      "rei",
+      "architectury-api",
+      "cloth-config"
+    ]
+  },
+  "mods": {
+    "jei": {
+      "module": "maven.modrinth:jei:EyMfb3aZ",
+      "version": "27.55.0.122",
+      "license": "MIT",
+      "file": "jei-1.21.11-fabric-27.55.0.122.jar",
+      "sha1": "d217ef1a870aa3c7d11105c3164cdc17dc980ca4",
+      "sha512": "abfbc08fbd8eb8921b92014cb46c3362cc6bb31d05b0eef7160699d6a19d2fb588668198f31ba9fd99ca33a809d0e55aaa098b3466457da07e1a87b029ab56aa"
+    },
+    "mezz-config": {
+      "module": "maven.modrinth:mezzconfig:8gStKqne",
+      "version": "0.7.6",
+      "license": "MIT",
+      "file": "mezz_config-1.21.11-fabric-0.7.6.jar",
+      "sha1": "9b2cd43ee32b40014e24b7490689adc65ed61b48",
+      "sha512": "ead703ed38ec0f0355a4fae00a628110a0319ec3e84caf8b857efa9260af021f8a969684de8a8cfe4e4418072a37a8bbb5fce53d4c9326087b079107c326a1de"
+    },
+    "rei": {
+      "module": "maven.modrinth:rei:QEiKPzyl",
+      "version": "21.11.816+fabric",
+      "license": "MIT",
+      "file": "RoughlyEnoughItems-21.11.816-fabric.jar",
+      "sha1": "86aebb79a49a57f3a872783ebc8bb624fb26f933",
+      "sha512": "148faa891db9868594dde20581530d76da88e15044ddf715c25f16a18399e9bff1ac368e947aff6be01efb05b28bc3872d1a44786e1ffeedd9f50733cb513a55"
+    },
+    "architectury-api": {
+      "module": "maven.modrinth:architectury-api:uNdfrcQ8",
+      "version": "19.0.1+fabric",
+      "license": "LGPL-3.0-only",
+      "file": "architectury-19.0.1-fabric.jar",
+      "sha1": "2d40563f7e36f7a03f094031aeaacb175117928e",
+      "sha512": "7ca532844a0ed3d35e8515e13d1e84f8eadfceaae93281b79ad6b4dac253f4634e3dfcc7592f9543871dec117e1a3092c196ba5eae33735162de223be19dc4ad"
+    },
+    "cloth-config": {
+      "module": "maven.modrinth:cloth-config:H5PKdRcX",
+      "version": "21.11.169+fabric",
+      "license": "LGPL-3.0-only",
+      "file": "cloth-config-21.11.169-fabric.jar",
+      "sha1": "306a8264fc7c76881689f112134676177d7d7a57",
+      "sha512": "c3be6c1c8a94c69a888b5694e88dfece1e4512944bc32b7ca03f9ff0dbff056c52794598348b661064e68443e973647db76536431c11322a9d66875105ae4d0d"
+    }
+  }
+}

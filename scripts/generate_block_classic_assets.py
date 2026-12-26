@@ -27,7 +27,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT / "src/client/resources/assets/mi84_calc"
+ASSETS = ROOT / "mod/src/main/resources/assets/mi84_calc"
 
 # --------------------------------------------------------------------------------------------
 # Glyph tables. F_SM/F_MI/F_BG are copied from the mockup; EXTRA_* are original additions for

@@ -1,12 +1,12 @@
 # MI-84 architecture
 
-MI-84 version 1.1 is a client-only Fabric mod for Minecraft 1.21.1 / Java 21 with Mojang mappings.
-A shared `CalculatorSession` powers dedicated and inventory views with three colorways, focused input
-and narration. Clean text uses a bundled TrueType font.
+MI-84 version 1.1 is a client-only multi-version mod for Minecraft 1.20.1 (Fabric/Forge, Java 17),
+1.21.1 (Fabric/NeoForge, Java 21), 1.21.11 (Fabric, Java 21) and 26.4.x (`~26.4`, Fabric, Java 25).
+A shared `CalculatorSession` powers dedicated and inventory views.
 
 ## Ownership and flow
 
-`Mi84_calcClient` → `CalculatorScreen` or `CalculatorInventorySidecar` → `CalculatorWidget` →
+loader entrypoint → `Mi84Client` → `CalculatorScreen` or `CalculatorInventorySidecar` → `CalculatorWidget` →
 typed `CalculatorInputEvent` → `CalculatorSession.controller.dispatch` → per-view controllers/domain
 stores → renderers → widget.
 
@@ -24,8 +24,10 @@ stores → renderers → widget.
 | Domain/memory | Evaluation, typed values, persistent settings/data | Widgets or Minecraft GUI dependencies |
 | Persistence | Logged temp-file writes and replacement, last-good-file preservation | Silent destructive migration |
 
-See the [source map](docs/source-map.md) for file ownership and
-[button references](BUTTON_REFERENCE.md) for editing and view behavior.
+See the [source map](docs/source-map.md) and [button references](BUTTON_REFERENCE.md).
+
+`core/` holds everything above except the client integration, widget and screens, without Minecraft; `mod/` adapts it to
+each Minecraft version and loader: [modules and targets](docs/targets.md).
 
 ## Input rules
 
@@ -91,17 +93,15 @@ distinct token-aware `CalculatorCommand.Backspace`; see
 2. Add a typed command/override; implement in the owning controller/domain, never the widget.
 3. Add meaningful mapping, transition and domain regressions. Characterize untested behavior before
    moving it. Validate new tokens in Home, Y=, tables and stored expressions.
-4. Run `./gradlew check build`, then try the change in the game, in the dedicated screen and in both inventories.
+4. Run `./gradlew :mod:buildAll`, then try the change in the game, in the dedicated screen and inventories.
 5. Update the owning reference only.
 
-Widget must remain <=300 lines; input/controller/ui may not import Minecraft. Gradle's
-`verifyCalculatorArchitecture` enforces these boundaries and release-document version markers.
-A file nearing 700 lines needs review.
+Widget must remain <=300 lines; `core/` may not name Minecraft or a loader. `verifyCalculatorArchitecture`
+enforces this, loader/viewer package isolation, and release-document version markers.
 
 ## Release gate
 
-Set `mod_version` plus matching README/status/changelog markers. Reconcile affected button contracts
-and scope, run `./gradlew clean check build` and `git diff --check`, inspect remapped JAR version,
-client environment, license/icon/assets, and complete affected in-game QA. Check ordinary inventory
-close/reopen, settings reload and legacy persistence when affected. A local JAR is not a published
-release. Tags, uploads and publishing require explicit release authorization.
+Set `mod_version` plus README/status/changelog markers. Reconcile affected button contracts and scope,
+run `dev.py check --release --target all`, Java 17 `:core:test` and `git diff --check`, inspect all
+target JARs (bytecode versions, metadata, assets), and complete affected in-game QA. Tags and uploads
+require explicit authorization.

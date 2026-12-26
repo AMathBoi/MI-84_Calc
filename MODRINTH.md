@@ -3,9 +3,9 @@
 A TI-84-style graphing calculator inside Minecraft. Press **H** to open it, or keep it beside your
 Survival or Creative inventory. Calculate with the on-screen keys or type with your keyboard.
 
-**Minecraft 1.21.1 · Fabric · Java 21 · Client-side only**
+**Minecraft 1.20.1, 1.21.1, 1.21.11, 26.4.x · Fabric, NeoForge, Forge · Client-side only**
 
-![Fractions, roots and a matrix grid in MI-84](https://raw.githubusercontent.com/AMathBoi/MI-84_Calc/v1.1/docs/images/home-v1.1.png)
+![Fractions, roots and a matrix grid in MI-84](https://raw.githubusercontent.com/AMathBoi/MI-84_Calc/v1.1.1/docs/images/home-v1.1.png)
 
 ## Calculations, graphs and data
 
@@ -20,29 +20,37 @@ Survival or Creative inventory. Calculate with the on-screen keys or type with y
 Choose structured MathPrint entry or a single line in Classic mode. The calculator comes in White,
 Black and Graphite, with Pixel or Clean text.
 
-![Two functions plotted with Trace enabled](https://raw.githubusercontent.com/AMathBoi/MI-84_Calc/v1.1/docs/images/graph-v1.1.png)
+![Two functions plotted with Trace enabled](https://raw.githubusercontent.com/AMathBoi/MI-84_Calc/v1.1.1/docs/images/graph-v1.1.png)
 
 ## Inventory mod compatibility
 
 Version 1.1 supports inventory mods including **JEI, REI and EMI**. Their item lists leave room for
 the calculator, and its layout accounts for supported mods' buttons, tabs and extra slots.
-See the [full list of tested mods](https://github.com/AMathBoi/MI-84_Calc/blob/v1.1/docs/mod-compatibility.md)
+See the [full list of tested mods](https://github.com/AMathBoi/MI-84_Calc/blob/v1.1.1/docs/mod-compatibility.md)
 for versions, test coverage and layout restrictions. None of these mods is required.
 
 The calculator opens on the side with more room. Drag its header or use **Swap Side** to keep it
 on your preferred side; **Reset Layout** restores automatic placement. You can also choose the
 badge's corner or always open the calculator in its own screen.
 
-![MI-84 beside the inventory with JEI installed](https://raw.githubusercontent.com/AMathBoi/MI-84_Calc/v1.1/docs/images/jei-v1.1.png)
+![MI-84 beside the inventory with JEI installed](https://raw.githubusercontent.com/AMathBoi/MI-84_Calc/v1.1.1/docs/images/jei-v1.1.png)
 
 ## Install
 
-You need **Minecraft 1.21.1**, **Java 21** and **Fabric Loader 0.19.2 or newer**, plus
-[Fabric API](https://modrinth.com/mod/fabric-api) and
-[Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) for Minecraft 1.21.1.
+Download the JAR matching your Minecraft version and mod loader:
 
-Put the dependency JARs and `mi84_calc-1.1.jar` in your profile's `mods` folder. Remove any older
-MI-84 JAR, launch Minecraft and press **H**. Only the client needs MI-84; the server does not.
+- **Fabric** (`1.20.1` Java 17, `1.21.1` / `1.21.11` Java 21, `26.4.x` (`~26.4`) Java 25): requires
+  Fabric Loader (`0.19.2+`, or `0.20.1+` on 26.4.x),
+  [Fabric API](https://modrinth.com/mod/fabric-api) and
+  [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin).
+  On 1.20.1 Fabric with Inventory Profiles Next, use Fabric Language Kotlin 1.14.4 and Fabric Loader 0.19.5+.
+- **NeoForge** (`1.21.1`, Java 21): requires NeoForge 21.1.200+ and
+  [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge) 5.11+ (no Fabric API).
+- **Forge** (`1.20.1`, Java 17): requires Forge 47.2.0+ and Kotlin for Forge 4.11+ (no Fabric API).
+
+Put the dependency JARs and the matching `mi84_calc-1.1.1+<target>.jar` in your profile's `mods`
+folder. Remove any older MI-84 JAR, launch Minecraft and press **H**. Only the client needs MI-84;
+the server does not.
 
 ## Controls
 

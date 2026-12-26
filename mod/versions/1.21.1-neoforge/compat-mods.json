@@ -1,0 +1,159 @@
+{
+  "about": "Pinned third-party mods for optional compatibility test clients (-Pmi84.compatProfile=<name>). Never bundled with MI-84.",
+  "minecraft": "1.21.1",
+  "profiles": {
+    "jei": [
+      "jei",
+      "mezz-config"
+    ],
+    "rei": [
+      "rei",
+      "architectury-api",
+      "cloth-config"
+    ],
+    "emi": [
+      "emi"
+    ],
+    "drawn": [
+      "inventory-profiles-next",
+      "libipn",
+      "polymorph"
+    ],
+    "accessories": [
+      "accessories",
+      "owo-lib"
+    ],
+    "inventorio": [
+      "inventorio",
+      "yarrp",
+      "cloth-config"
+    ],
+    "invmove": [
+      "invmove",
+      "cloth-config"
+    ],
+    "modpack": [
+      "jei",
+      "mezz-config",
+      "inventory-profiles-next",
+      "libipn",
+      "polymorph",
+      "invmove",
+      "cloth-config"
+    ]
+  },
+  "mods": {
+    "jei": {
+      "module": "maven.modrinth:jei:Eynzc0hl",
+      "version": "19.76.1.484",
+      "license": "MIT",
+      "file": "jei-1.21.1-neoforge-19.76.1.484.jar",
+      "sha1": "fddcd847175d82282d6f406c9efa3ff1a95b71de",
+      "sha512": "ba1534370217b888f4cec4381139029745ff99339fe8b0a787c10d9aa1544d178fa621766a26b01a4ea6503a249e1a3ae20275de5787aa107dff4ac007d9a9e8"
+    },
+    "mezz-config": {
+      "module": "maven.modrinth:mezzconfig:SRjy4ICI",
+      "version": "0.7.6",
+      "license": "MIT",
+      "file": "mezz_config-1.21.1-neoforge-0.7.6-standalone.jar",
+      "sha1": "1253984011719f6b2f34836b68c0fd0bfbba96dd",
+      "sha512": "66c19ab4325f1e1291ec9e1c8b3c8b66c6f8deac45084eba4d2b8a4b9d1e22e4365da68963e489cf66a6fc9a8c8858b2eb09ef0ab8c18bd9ccd5d507dbd10396"
+    },
+    "rei": {
+      "module": "maven.modrinth:rei:b8gfS9Je",
+      "version": "16.0.799+neoforge",
+      "license": "MIT",
+      "file": "RoughlyEnoughItems-16.0.799-neoforge.jar",
+      "sha1": "58e3de0cd7d559a6caf924c25992382677bc03f9",
+      "sha512": "9b7fb8071813c348d07283b8651aa589ec334dc060d076422b988eae9e0f6e9598c721cbe39462daf68b93e0f88c2f70e5a655ff24bc644abfe5eb2b1099812c"
+    },
+    "emi": {
+      "module": "maven.modrinth:emi:5sIPA1To",
+      "version": "1.1.24+1.21.1+neoforge",
+      "license": "MIT",
+      "file": "emi-1.1.24+1.21.1+neoforge.jar",
+      "sha1": "3fd494b37027dfbc7f78414d7cbf251c9eb6738a",
+      "sha512": "f4c45ed686fe617311d6debadcb6ace5963e66f8cfe0cfed398231f081f87407070efc7a73c8b695d158f1d87a97180737b9107a46771e77df2bc9a7dc715ebd"
+    },
+    "architectury-api": {
+      "module": "maven.modrinth:architectury-api:xGfBrBzj",
+      "version": "13.0.12+neoforge",
+      "license": "LGPL-3.0-only",
+      "file": "architectury-13.0.12-neoforge.jar",
+      "sha1": "646dace27624ac08ad8d229fe15f6601a8b7fbb2",
+      "sha512": "286127f99708d1e2723e1dcc9104ebcab258f04db92040fc2394e5b7faf36d731ef3b84e592d94ec0d0f7f899eca84f806b1e012223da4894d4d8af5030ffe0f"
+    },
+    "cloth-config": {
+      "module": "maven.modrinth:cloth-config:hKRoaPL6",
+      "version": "15.0.166+neoforge",
+      "license": "LGPL-3.0-only",
+      "file": "cloth-config-15.0.166-neoforge.jar",
+      "sha1": "f884a24fd4ff2f6ad94bc6524e5a03611f4eeb28",
+      "sha512": "4060291c22073df88e5f79e5f458dc9f3b98ac70d4ea4f13f18bf774a8b18edba7e4c2cb7d9a6ecde28e688164fac9d4e61296f1fc1df28ac80576337392e1ac"
+    },
+    "inventory-profiles-next": {
+      "module": "maven.modrinth:inventory-profiles-next:vjuNnHLv",
+      "version": "neoforge-1.21.1-2.2.5",
+      "license": "AGPL-3.0-or-later",
+      "file": "InventoryProfilesNext-neoforge-1.21.1-2.2.5.jar",
+      "sha1": "b09d7c0820c233ea34af54d0a3ab7ed510b32dcc",
+      "sha512": "521296cc7e4fa48e06eb0c00d430968c7b879946db5b02e632cc724672759ac152e11bd9d320bd09f7418edd6fe4ece521a1a2cac49d7f5687519c69a0bcbf12"
+    },
+    "libipn": {
+      "module": "maven.modrinth:libipn:BGe4KMlE",
+      "version": "neoforge-1.21.1-6.6.3",
+      "license": "AGPL-3.0-or-later",
+      "file": "libIPN-neoforge-1.21.1-6.6.3.jar",
+      "sha1": "baab9e8cae3d2b77b5e172b5694e465ee9f30d4a",
+      "sha512": "89383465eb8dfa296e7518dd0e6ddc1a242f4537a3183425f2319c79a3e97843ded0f5e13f86b095f2f09beacd2a1f249f554e0f4e18291209720826031a8b93"
+    },
+    "polymorph": {
+      "module": "maven.modrinth:polymorph:9yWvrF5o",
+      "version": "1.2.0+1.21.1",
+      "license": "LGPL-3.0-or-later",
+      "file": "polymorph-neoforge-1.2.0+1.21.1.jar",
+      "sha1": "fa6c5fa8a21229c85d564b47c73df7160b3bd4df",
+      "sha512": "dce77fffebae80532fec39d35c9c8b5817ba756bb03569022cc0854a8a6cf1868690f91451b587bd60d813e8403b5de91adbc324796bc423ef28deecfb13c775"
+    },
+    "accessories": {
+      "module": "maven.modrinth:accessories:dy9BbDEy",
+      "version": "1.1.0-beta.54+1.21.1",
+      "license": "MIT",
+      "file": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+      "sha1": "0d0b07fa319a9f93c82873f9851ad35e100031f6",
+      "sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d"
+    },
+    "owo-lib": {
+      "module": "maven.modrinth:owo-lib:wbdHEItB",
+      "version": "0.12.15.6-beta.1+1.21",
+      "license": "MIT",
+      "file": "owo-lib-neoforge-0.12.15.6-beta.1+1.21.jar",
+      "sha1": "3a7f843ce3a4d24f8765a74bc5dde914b316b992",
+      "sha512": "fc843ef350c4af6748d9fd6ecd3c28f96262cf46d46a8329029f49ea4f9eb87238113a8a415e8bba2c4f346c718bf450194f6f5823dfbf1ae7312529a81c3e5c"
+    },
+    "inventorio": {
+      "module": "maven.modrinth:inventorio:pxvyXSjJ",
+      "version": "1.11.0+1.21.1",
+      "license": "LicenseRef-All-Rights-Reserved",
+      "file": "inventorio-mc1.21.1-neoforge-v1.11.0.jar",
+      "sha1": "9baf305354ec0430680d0eaf6f24ee7f54631d3f",
+      "sha512": "45d63e154370131f74d304e59659c46ff1abe14c8457a94000d6d919397b5b9aac9d77caf76d096734a9eb433b70e79b16c24d8a8294a1385fd6e5bfd0b5a9a9"
+    },
+    "yarrp": {
+      "module": "maven.modrinth:yarrp:t1rtOqca",
+      "version": "0.2.0+1.21.1",
+      "license": "MPL-2.0",
+      "file": "yarrp-mc1.21.1-neoforge-v0.2.0.jar",
+      "sha1": "c05ded82628db6f5c90e4fe1dc66f137c9ddd8cd",
+      "sha512": "461331d28d34bdff69cd971dea5b19a2b15a22e9b5726d8a5c096401226d0180b4c92be7e4db5cd13d34ae928b0ee9fb22cf0c968eb323e569e50ad54fb69c21"
+    },
+    "invmove": {
+      "module": "maven.modrinth:invmove:C7ePwvWW",
+      "version": "0.9.3+1.21.1-neoforge",
+      "license": "LGPL-3.0-only",
+      "file": "InvMove-0.9.3+1.21.1-NeoForge.jar",
+      "sha1": "536c78c3b97beb0f947b9f3765842ec990a873d8",
+      "sha512": "54daa1d39fc0319354f54c2e75b1261468e2f0d0bf36ec39a03921dbe07010cc07c73a9e3fdf6e803ce7cb66fe1df3c5a9ba209ec615bb8678163e378d4a7aa5"
+    }
+  }
+}

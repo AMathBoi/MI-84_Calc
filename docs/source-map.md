@@ -1,65 +1,65 @@
 # Source map
 
-All client Kotlin paths below are relative to `src/client/kotlin/net/amathboi/mi84mod/client/`
-unless a source set is given. See [layer boundaries](../ARCHITECTURE.md),
-[key behavior](../BUTTON_MATRIX.md) and [data types](reference/values-and-tokens.md).
+Kotlin paths below are under `src/main/kotlin/net/amathboi/mi84mod/client/` (`core/`, or `mod/` if marked M). Tests: `core/src/test`. See [architecture](../ARCHITECTURE.md), [modules](targets.md), [keys](../BUTTON_MATRIX.md), [values](reference/values-and-tokens.md).
 
 ## Source files
 
 | File | Purpose |
 |---|---|
-| `src/main/kotlin/.../Mi84_calc.kt` | Load logger |
-| `Mi84_calcClient.kt` | Key mappings; H; attaches sidecar |
-| `calculator/CalculatorKeyMappings.kt` | Rebindable N/H/K, shortcuts |
-| `calculator/CalculatorKeyboardBridge.kt` | GLFW/KeyMapping bridge |
-| `calculator/CalculatorScreen.kt` | Dedicated screen; Tab, Help |
-| `CalculatorInventorySidecar.kt`, `InventoryReturn.kt`, `ui/SidecarInput.kt` | Badge, input ownership |
-| `calculator/InventorySpaceReader.kt`, `ui/SidecarSpace.kt` | Free space; AUTO side |
+| `Mi84Client.kt` | M: start; H; attaches sidecar |
+| `platform/ClientHooks.kt`, `platform/<loader>/` | M: loader events, entrypoint |
+| `platform/Platform.kt` | Config directory, loaded mods |
+| `CalculatorKeyMappings.kt` | M: rebindable N/H/K, shortcuts |
+| `CalculatorKeyboardBridge.kt`, `GameKeys.kt` | M: key/modifier bridge |
+| `GameTypes.kt`, `Minecraft26.kt` | M: versioned Screen/Widget shims |
+| `CalculatorScreen.kt` | M: dedicated screen |
+| `CalculatorInventorySidecar.kt`, `InventoryReturn.kt` | M: sidecar input |
+| `ui/SidecarInput.kt`, `ui/SidecarSpace.kt` | Press/key rules; AUTO |
+| `InventorySpaceReader.kt` | M: free space |
 | `ui/InventoryArrangement.kt` | Badge, sidecar |
-| `CalculatorScreenAreas.kt` | Own areas |
-| `InventoryControls.kt`, `ui/ModControls.kt` | [Mod buttons](reference/inventory-mods.md) |
-| `compat/` | [Item viewers](reference/item-viewers.md), adapters |
-| `CalculatorChrome.kt` | Toolbar, tooltips, badge |
-| `calculator/CalculatorHelpScreen.kt`, `CalculatorHelpCards.kt` | Help tabs; card drawing |
-| `calculator/CalculatorSettingsScreen.kt` | Settings tabs, preview, Key Binds |
-| `CalculatorClip.kt` | Scissor stack |
-| `calculator/CalculatorUiPreferenceStore.kt` | UI preference file |
-| `calculator/CalculatorWidget.kt` | Adapter: draw, focus, input |
-| `calculator/CalculatorShellRenderer.kt` | Shell, tags |
-| `calculator/LcdText.kt` | `LcdFace` metrics, shell text faces |
-| `calculator/CalculatorRenderer.kt` | Status strip, LCD, structured math, non-graph views |
-| `calculator/CalculatorGraphRenderer.kt`, `GraphPen.kt` | Grid/axes, functions, plots, trace; lines |
+| `CalculatorScreenAreas.kt` | M: own areas |
+| `InventoryControls.kt` (M), `ui/ModControls.kt` | [Mod buttons](reference/inventory-mods.md) |
+| `compat/` | M: [viewers](reference/item-viewers.md), adapters (pure parts in core) |
+| `CalculatorChrome.kt` | Toolbar, icons |
+| `CalculatorBadge.kt`, `CalculatorFeedback.kt` | M: badge, tooltips, click |
+| `CalculatorHelpScreen.kt` (M), `CalculatorHelpCards.kt` | Help tabs, cards |
+| `CalculatorSettingsScreen.kt` | M: tabs, preview, Key Binds |
+| `LcdCanvas.kt` | Drawing interfaces |
+| `MinecraftCanvas.kt`, `CalculatorClip.kt`, `PixelClip.kt`, `Clipped26.kt` | M: graphics, pixel scissors |
+| `CalculatorUiPreferenceStore.kt` | UI preference file |
+| `CalculatorWidget.kt` | M: draw, focus, input |
+| `CalculatorShellRenderer.kt` | Shell, tags |
+| `LcdText.kt` | `LcdFace` metrics, shell text faces |
+| `CalculatorRenderer.kt` | Status strip, LCD, non-graph views |
+| `CalculatorGraphRenderer.kt`, `GraphPen.kt` | Grid/axes, functions, plots, trace; lines |
 | `CalculatorFunctionRenderer.kt`, `ui/YEqualsViewState.kt` | Y= row, look dialog |
 | `TraceController.kt`, `TraceTableController.kt` | TRACE; table beside it |
 | `ui/ScreenLayout.kt`, `ScreenSettingsMemory.kt`, `CalculatorTableGrid.kt` | Screen areas; Screen, Math Display; tables |
 | `GraphCalculation.kt`, `ui/GraphCalcState.kt`, `GraphCalcController.kt` | CALC job, state, keys |
-| `input/CalculatorKey.kt` | Typed identities of all 50 keys |
+| `input/CalculatorKey.kt` | The 50 keys |
 | `input/CalculatorKeyLayout.kt` | Hitboxes, LCD/status strip, drag area |
-| `input/CalculatorCommand.kt` | Typed commands for all layers, placeholders |
-| `input/CalculatorKeyboardInput.kt` | Keyboard adapter: mapping, repeats |
-| `controller/CalculatorSession.kt` | Shared controller, sidecar state |
-| `controller/CalculatorController.kt` | Central dispatch, overlays, views |
-| `controller/CalculatorViewControllers.kt` | Home, Y=, Window, TBLSET, FORMAT, Mode |
+| `input/CalculatorCommand.kt` | Typed commands |
+| `input/CalculatorKeyboardInput.kt` | Keyboard mapping, repeats |
+| `controller/CalculatorSession.kt` | Shared state |
+| `controller/CalculatorController.kt` | Dispatch, overlays |
+| `controller/CalculatorViewControllers.kt` | Other views |
 | `CalculatorMatrix.kt`, `CalculatorMatrixMemory.kt` | Matrix value, names; saved `[A]`–`[J]` |
-| `CalculatorMatrixOperations.kt`, `CalculatorStoreCommands.kt` | Arithmetic; storing commands |
-| `MatrixNotation.kt`, `ui/MatrixSizeState.kt` | Grid cells; F3 size |
-| `MatrixEditorState.kt`, `MatrixEditorController.kt`, `CalculatorMatrixRenderer.kt` | Matrix editor and answer drawing |
-| `ListEditorController.kt` | STAT→Edit keys and entry |
-| `TableViewController.kt` | TABLE keys, cells |
-| `StatPlotViewController.kt` | STAT PLOT keys |
-| `ui/CalculatorTypography.kt` + `CalculatorKeyLegends.kt` | Pixel/Clean selection; shell legends |
-| `ui/CalculatorColorway.kt` | Colorways and `LcdPlotInk` |
-| `ui/ListAnswerLines.kt`, `ui/FieldRows.kt` | Rows of a list answer; visible Y=/WINDOW rows |
-| `ui/ModeRowLayout.kt` | Mode row wrapping and scrolling |
-| `ui/CalculatorPresentationLayout.kt` | Fit, side, drag |
-| `ui/CalculatorUiPreferences.kt` | UI preferences, v1 codec |
-| `ui/CalculatorFocusNavigation.kt` | Focus |
+| `CalculatorMatrixOperations.kt`, `CalculatorStoreCommands.kt` | Matrix ops, stores |
+| `MatrixNotation.kt`, `ui/MatrixSizeState.kt` | Grid cells, F3 size |
+| `MatrixEditorState.kt`, `MatrixEditorController.kt`, `CalculatorMatrixRenderer.kt` | Matrix editor/draw |
+| `ListEditorController.kt` | STAT→Edit |
+| `TableViewController.kt`, `StatPlotViewController.kt` | TABLE, STAT PLOT keys |
+| `ui/CalculatorTypography.kt`, `CalculatorKeyLegends.kt` | Pixel/Clean, legends |
+| `ui/CalculatorColorway.kt` | Colorways, `LcdPlotInk` |
+| `ui/ListAnswerLines.kt`, `ui/FieldRows.kt` | List rows, Y=/WINDOW rows |
+| `ui/ModeRowLayout.kt` | Mode row layout |
+| `ui/CalculatorPresentationLayout.kt`, `ui/CalculatorUiPreferences.kt` | Fit/drag; UI prefs v1 |
+| `ui/CalculatorFocusNavigation.kt`, `ui/CalculatorNarration.kt` | Focus; narration |
 | `ui/CalculatorKeyHints.kt`, `CalculatorHelpContent.kt` | Key hints; Help |
-| `ui/CalculatorNarration.kt` | Widget/badge/toolbar narration |
 | `ui/PointerReleaseOwnership.kt` | Release ownership |
-| `ui/CalculatorUiState.kt`, `HomeErrorState.kt` | View, errors, modifiers, menus, trace/zoom |
-| `ui/CalculatorCatalog.kt`, `CatalogState.kt` | CATALOG rows/help text; selection, origin rules |
-| `controller/CatalogController.kt`, `calculator/CalculatorCatalogRenderer.kt` | CATALOG open/close/keys; drawing |
+| `ui/CalculatorUiState.kt`, `HomeErrorState.kt` | View, errors, modifiers, menus |
+| `ui/CalculatorCatalog.kt`, `CatalogState.kt` | CATALOG rows; selection |
+| `controller/CatalogController.kt`, `CalculatorCatalogRenderer.kt` | CATALOG keys; drawing |
 | `CalculatorRecall.kt`, `RecallState.kt`, `RecallController.kt`, `CalculatorRecallRenderer.kt` | RCL sources, state, keys, drawing |
 | `ui/TableViewState.kt`, `StatPlotViewState.kt` | TABLE; STAT PLOT tab |
 | `ui/CompactMenuState.kt` | Compact menus, tabs, items |
@@ -79,7 +79,7 @@ unless a source set is given. See [layer boundaries](../ARCHITECTURE.md),
 | `SolverController.kt`, `SolverState.kt`, `SolverMemory.kt`, `SolverCalculation.kt`, `ExpressionField.kt` | Solver keys, state, storage, job; line editor |
 | `HomeCalculation.kt`, `CalculationSnapshot.kt`, `CalculationWork.kt` | Entry, inputs, work limit |
 | `CalculationThreads.kt`, `CalculatorSamples.kt`, `CalculationController.kt` | Background values; submit/stop |
-| `CalculatorDisplayMemory.kt` | Home input/history, Ans, applying outcomes |
+| `CalculatorDisplayMemory.kt` | Home input/history, Ans, outcomes |
 | `CalculatorVariableMemory.kt` | Saved A-Z/θ; legacy X import |
 | `CalculatorListMemory.kt`, `CalculatorListOperations.kt` | Lists, codec; operations |
 | `CalculatorRandom.kt`, `CalculatorRandomMemory.kt` | Random; state |
@@ -99,13 +99,12 @@ unless a source set is given. See [layer boundaries](../ARCHITECTURE.md),
 | `FormatSettingsMemory.kt`, `StatPlotSettingsMemory.kt` | Saved FORMAT; plots |
 | `StatPlotGraphData.kt` | Pairing, clipping |
 | `ZoomMemory.kt`, `GraphNavigationMath.kt` | Zoom memory/factor; trace clamping, bounds, continuity |
-| `Mi84_calcDataGenerator.kt` | - |
-| `assets/mi84_calc/textures/calculator/block_classic*.png` | Shells |
-| `assets/mi84_calc/font/lcd_*.json`, `textures/font/*.png` | LCD fonts |
+| `mod/src/main/resources/assets/mi84_calc/textures/calculator/block_classic*.png` | Shells |
+| `…/font/lcd_*.json`, `textures/font/*.png` | LCD fonts |
 | `scripts/generate_block_classic_assets.py` | Shells, LCD fonts |
 | `scripts/build_clean_fonts.py` | Clean fonts |
-| `src/client/java/.../mixin/client/` | Sidecar input first; container bounds |
-| `gradle/compat-mods.json`, `compat-profiles.gradle.kts` | Optional test mods |
-| `src/main/java/.../ExampleMixin.java` | Unused |
+| `mod/src/main/java/.../mixin/client/` | Sidecar input; container bounds; 1.21.11 clip |
+| `mod/versions/<target>/`, `mod/build.*.gradle.kts` | Per-target properties, loader builds, `compat-mods.json` |
+| `gradle/mod-common.gradle.kts`, `compat-profiles*.gradle.kts`, `ttf-1.20.1.gradle.kts` | Shared build; test mods; 1.20.1 clean fonts |
 
 Clean font notices: [typography](typography.md).
